@@ -30,7 +30,7 @@ public class TransferFailureTests : BridgeAcceptanceTest
                 .When(session =>
                 {
                     var opts = new SendOptions();
-                    opts.SetHeader(FakeShovelHeader.FailureHeader, string.Empty);
+                    opts.SetHeader(FakeShovelHeader.FailureHeader, "true");
                     return session.Send(new FaultyMessage(), opts);
                 }))
             .Run();
@@ -53,7 +53,7 @@ public class TransferFailureTests : BridgeAcceptanceTest
                 {
                     var opts = new SendOptions();
                     opts.SetHeader(FailedQHeader, ReceiveDummyQueue);
-                    opts.SetHeader(FakeShovelHeader.FailureHeader, string.Empty);
+                    opts.SetHeader(FakeShovelHeader.FailureHeader, "true");
                     return session.Send(new FaultyMessage(), opts);
                 }))
             .WithBridge((bridgeConfiguration, transportBeingTested) =>
