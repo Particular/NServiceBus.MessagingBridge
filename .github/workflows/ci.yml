@@ -41,16 +41,13 @@ jobs:
         with:
           fetch-depth: 0
       # actions/checkout cleans the workspace before checking out, which would remove the credentials
-      # file auth writes there - so checkout must finish before auth starts, not run alongside it.
-      # Backgrounded so it overlaps with Setup .NET SDK/Build below, which need no GCP credentials.
+      # file auth writes there - so checkout must finish before auth starts.
       - name: Authenticate to Google Cloud
-        id: gcp-auth
         if: matrix.transport == 'GooglePubSub'
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-        background: true
       - name: Setup WSL
         if: contains(fromJson('["RabbitMQ", "SqlServer", "IBMMQ"]'), matrix.transport)
         uses: Particular/setup-wsl-action@v1.3.0
@@ -59,9 +56,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build
-        id: build
         run: dotnet build src --configuration Release
-        background: true
       - name: Upload packages
         if: matrix.os-name == 'Windows' && matrix.transport == 'Learning'
         uses: actions/upload-artifact@v7.0.2
@@ -130,10 +125,5 @@ jobs:
           connection-string-name: AzureStorageQueueTransport_ConnectionString
           azure-credentials: ${{ secrets.AZURE_ACI_CREDENTIALS }}
           tag: ASQTransport
-      - name: Wait for build
-        wait: build
-      - name: Wait for Google Cloud authentication
-        if: matrix.transport == 'GooglePubSub'
-        wait: gcp-auth
       - name: Run tests
         uses: Particular/run-tests-action@v1.9.0
