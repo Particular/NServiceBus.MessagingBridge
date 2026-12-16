@@ -46,6 +46,8 @@ public static class HostBuilderExtensions
                 .AddHostedService<HeartbeatSenderBackgroundService>()
                 .AddHostedService<CustomChecksBackgroundService>()
                 .AddCustomChecks();
+
+            bridgeConfiguration.ConfigureTransportServices(serviceCollection);
         });
 
         return hostBuilder;

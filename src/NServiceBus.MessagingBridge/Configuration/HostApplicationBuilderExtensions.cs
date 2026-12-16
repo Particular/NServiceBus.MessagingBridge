@@ -30,6 +30,8 @@ public static class HostApplicationBuilderExtensions
             .AddHostedService<CustomChecksBackgroundService>()
             .AddCustomChecks();
 
+        bridgeConfiguration.ConfigureTransportServices(builder.Services);
+
         return builder;
     }
 }

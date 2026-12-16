@@ -97,6 +97,16 @@ namespace NServiceBus.Raw
             PushRuntimeSettings = new PushRuntimeSettings(maxConcurrency);
         }
 
+        /// <summary>
+        /// Passes the service provider to the transport so it can resolve services it registered through <see cref="TransportDefinition.ConfigureServices"/>.
+        /// </summary>
+        public void UseServiceProvider(IServiceProvider serviceProvider)
+        {
+            ArgumentNullException.ThrowIfNull(serviceProvider);
+
+            ServiceProvider = serviceProvider;
+        }
+
         internal InitializableRawEndpoint Build() => new(this);
 
         static void ValidateEndpointName(string endpointName)
@@ -123,5 +133,6 @@ namespace NServiceBus.Raw
         internal string[] AdditionalQueues { get; private set; }
         internal bool PublishAndSubscribeDisabled { get; private set; }
         internal Func<ICriticalErrorContext, CancellationToken, Task> OnCriticalError { get; private set; }
+        internal IServiceProvider ServiceProvider { get; private set; }
     }
 }

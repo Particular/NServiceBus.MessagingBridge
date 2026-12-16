@@ -108,6 +108,7 @@ src/NServiceBus.MessagingBridge/RawEndpoints/RawCriticalError.cs
   CS8618: Non-nullable property 'Message' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
 
 src/NServiceBus.MessagingBridge/RawEndpoints/RawEndpointConfiguration.cs
+  CS8618: Non-nullable property 'ServiceProvider' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
   CS8625: Cannot convert null literal to non-nullable reference type.
 
 src/NServiceBus.MessagingBridge/RawEndpoints/StartableRawEndpoint.cs

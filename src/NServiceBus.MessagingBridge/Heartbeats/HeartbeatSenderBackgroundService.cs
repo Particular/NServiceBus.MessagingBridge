@@ -11,7 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Raw;
 using Transport;
 
-class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBridgeConfiguration) : BackgroundService
+class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBridgeConfiguration, IServiceProvider serviceProvider) : BackgroundService
 {
     public override async Task StopAsync(CancellationToken cancellationToken = default)
     {
@@ -38,7 +38,7 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
         }
     }
 
-    static async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
+    async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {
@@ -52,7 +52,10 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
             new StartupDiagnosticEntries(),
             criticalError.Raise,
             false,
-            null);
+            null)
+        {
+            ServiceProvider = serviceProvider
+        };
 
         var transportInfrastructure =
             await bridgeTransportConfiguration.TransportDefinition.Initialize(
@@ -73,7 +76,7 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
         return new HostInformation(hostId, displayName);
     }
 
-    static async Task<HeartbeatSender> ConfigureHeartbeatSenderForTransport(
+    async Task<HeartbeatSender> ConfigureHeartbeatSenderForTransport(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {

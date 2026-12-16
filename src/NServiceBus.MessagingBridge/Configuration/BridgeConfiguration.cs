@@ -6,6 +6,7 @@ namespace NServiceBus
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Logging;
 
     /// <summary>
@@ -32,6 +33,14 @@ namespace NServiceBus
         /// Runs the bridge in receive-only transaction mode regardless of whether the bridged transports support distributed transactions
         /// </summary>
         public void RunInReceiveOnlyTransactionMode() => runInReceiveOnlyTransactionMode = true;
+
+        internal void ConfigureTransportServices(IServiceCollection services)
+        {
+            foreach (var transportConfiguration in transportConfigurations)
+            {
+                transportConfiguration.TransportDefinition.ConfigureServices(services);
+            }
+        }
 
         /// <summary>
         /// Defines the action that the bridge performs if a critical error occurs.

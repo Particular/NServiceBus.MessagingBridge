@@ -15,9 +15,11 @@ class CustomChecksBackgroundService : BackgroundService
 {
     public CustomChecksBackgroundService(
         FinalizedBridgeConfiguration bridgeConfiguration,
-        IEnumerable<ICustomCheck> customChecks)
+        IEnumerable<ICustomCheck> customChecks,
+        IServiceProvider serviceProvider)
     {
         this.bridgeConfiguration = bridgeConfiguration;
+        this.serviceProvider = serviceProvider;
         this.customChecks = customChecks.ToList();
     }
 
@@ -105,7 +107,7 @@ class CustomChecksBackgroundService : BackgroundService
         return new HostInformation(hostId, displayName);
     }
 
-    static async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
+    async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {
@@ -119,7 +121,10 @@ class CustomChecksBackgroundService : BackgroundService
             new StartupDiagnosticEntries(),
             criticalError.Raise,
             false,
-            null);
+            null)
+        {
+            ServiceProvider = serviceProvider
+        };
 
         var transportInfrastructure =
             await bridgeTransportConfiguration.TransportDefinition.Initialize(
@@ -133,6 +138,7 @@ class CustomChecksBackgroundService : BackgroundService
     }
 
     FinalizedBridgeConfiguration bridgeConfiguration;
+    IServiceProvider serviceProvider;
     List<ICustomCheck> customChecks;
     List<TimerBasedPeriodicCheck> timerPeriodicChecks;
 }
