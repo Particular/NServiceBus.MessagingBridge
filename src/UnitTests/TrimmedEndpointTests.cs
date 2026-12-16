@@ -22,7 +22,7 @@ public partial class TrimmedEndpointTests
         try
         {
             var publishResult = await RunProcess("dotnet",
-                ["publish", SampleProject, "-c", "Release", "-p:TreatWarningsAsErrors=false", "-o", publishOutput, "--nologo"],
+                ["publish", SampleProject, "-c", "Release", "-p:TreatWarningsAsErrors=false", "-p:TrimmerSingleWarn=false", "-o", publishOutput, "--nologo"],
                 cancellationToken);
 
             Assert.That(publishResult.ExitCode, Is.Zero, $"Publish failed:{Environment.NewLine}{publishResult.Output}");
@@ -30,10 +30,10 @@ public partial class TrimmedEndpointTests
             // The AddMessageType and AddHandler calls in the sample are intercepted by source generators. If they
             // were not intercepted, the RequiresUnreferencedCode fallback would surface as IL2026 trim warnings at
             // the sample's own call sites, as would bridge APIs that require unreferenced code.
-            var sampleTrimWarnings = FindWarnings(publishResult.Output, SampleDirectory, "IL2026");
-            Assert.That(sampleTrimWarnings, Is.Empty, "IL2026 warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires unreferenced code.");
+            var sampleTrimWarnings = FindWarnings(publishResult.Output, SampleDirectory);
+            Assert.That(sampleTrimWarnings, Is.Empty, "Trim warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires unreferenced code.");
 
-            var bridgeTrimWarnings = FindWarnings(publishResult.Output, BridgeDirectory, "IL2026", "IL2057");
+            var bridgeTrimWarnings = FindWarnings(publishResult.Output, BridgeDirectory);
             Assert.That(bridgeTrimWarnings, Is.Empty, "Trim warnings were emitted for the bridge sources.");
 
             var runtimeConfig = await File.ReadAllTextAsync(Path.Combine(publishOutput, "TrimmedEndpoint.runtimeconfig.json"), cancellationToken);
@@ -64,7 +64,7 @@ public partial class TrimmedEndpointTests
         try
         {
             var publishResult = await RunProcess("dotnet",
-                ["publish", SampleProject, "-c", "Release", "-p:RunAotValidation=true", "-p:TreatWarningsAsErrors=false", "-r", runtimeIdentifier, "-o", publishOutput, "--nologo"],
+                ["publish", SampleProject, "-c", "Release", "-p:RunAotValidation=true", "-p:TreatWarningsAsErrors=false", "-p:TrimmerSingleWarn=false", "-r", runtimeIdentifier, "-o", publishOutput, "--nologo"],
                 cancellationToken);
 
             Assert.That(publishResult.ExitCode, Is.Zero, $"NativeAOT publish failed:{Environment.NewLine}{publishResult.Output}");
@@ -72,10 +72,10 @@ public partial class TrimmedEndpointTests
             // The sample source must not rely on dynamic code: any IL2026/IL3050 at the sample's own call sites
             // or in the code generated into it would indicate an intercepted registration fell back to reflection,
             // keeps members annotated with RequiresUnreferencedCode, or that a bridge API used by the sample does.
-            var sampleAotWarnings = FindWarnings(publishResult.Output, SampleDirectory, "IL2026", "IL3050");
-            Assert.That(sampleAotWarnings, Is.Empty, "IL2026/IL3050 warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires dynamic code.");
+            var sampleAotWarnings = FindWarnings(publishResult.Output, SampleDirectory);
+            Assert.That(sampleAotWarnings, Is.Empty, "Trim or AOT warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires dynamic code.");
 
-            var bridgeAotWarnings = FindWarnings(publishResult.Output, BridgeDirectory, "IL2026", "IL2057", "IL3050");
+            var bridgeAotWarnings = FindWarnings(publishResult.Output, BridgeDirectory);
             Assert.That(bridgeAotWarnings, Is.Empty, "Trim or AOT warnings were emitted for the bridge sources.");
 
             var runResult = await RunProcess(SampleExecutable(publishOutput), [], cancellationToken);
@@ -94,9 +94,9 @@ public partial class TrimmedEndpointTests
         "TrimmedEndpoint",
         "TrimmedEndpoint.csproj"));
 
-    static string SampleDirectory => Path.GetDirectoryName(SampleProject)! + Path.DirectorySeparatorChar;
+    const string SampleDirectory = "/src/TrimmedEndpoint/";
 
-    static string BridgeDirectory => Path.GetFullPath(Path.Combine(SampleDirectory, "..", "NServiceBus.MessagingBridge")) + Path.DirectorySeparatorChar;
+    const string BridgeDirectory = "/src/NServiceBus.MessagingBridge/";
 
     static void AssertSampleSucceeded(ProcessResult runResult, string failureMessage)
     {
@@ -112,17 +112,16 @@ public partial class TrimmedEndpointTests
     static string SampleExecutable(string publishOutput) =>
         Path.Combine(publishOutput, OperatingSystem.IsWindows() ? "TrimmedEndpoint.exe" : "TrimmedEndpoint");
 
-    // Warnings carry the path of the file they are attributed to, for example Program.cs or a generated file under
-    // the project's obj folder. Only warnings attributed to files under the given directory are returned.
-    static string[] FindWarnings(string publishOutput, string directory, params string[] warningCodes) =>
+    // Trim and AOT warnings carry the path of the file they are attributed to, for example Program.cs or a generated
+    // file under the project's obj folder. CI builds map source paths to /_/, so paths are matched by repository directory.
+    static string[] FindWarnings(string publishOutput, string directory) =>
         [.. publishOutput.Split(Environment.NewLine)
-            .Where(line => warningCodes.Any(line.Contains))
-            .Where(line => WarningFilePath().Match(line) is { Success: true } match &&
-                           match.Groups["path"].Value.StartsWith(directory, StringComparison.OrdinalIgnoreCase))
+            .Where(line => TrimOrAotWarning().Match(line) is { Success: true } match &&
+                           match.Groups["path"].Value.Replace('\\', '/').Contains(directory, StringComparison.OrdinalIgnoreCase))
             .Distinct()];
 
-    [GeneratedRegex(@"^\s*(?<path>.+?)\(\d+(,\d+)*\): ")]
-    private static partial Regex WarningFilePath();
+    [GeneratedRegex(@"^\s*(?<path>.+?)\(\d+(,\d+)*\): .*\b(warning|error) IL[23]\d{3}:")]
+    private static partial Regex TrimOrAotWarning();
 
     static string? RuntimeIdentifierForCurrentPlatform()
     {
