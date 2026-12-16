@@ -14,15 +14,18 @@ class CustomCheckServiceControlBackend(
     string destinationQueue,
     IMessageDispatcher messageDispatcher)
 {
-    public Task Send(ReportCustomCheckResult messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
+    public async Task Send(ReportCustomCheckResult messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
     {
-        var body = JsonSerializer.SerializeToUtf8Bytes(messageToSend, CustomCheckMessagesJsonContext.Default.ReportCustomCheckResult);
-        return Send(body, MessageType, timeToLive, cancellationToken);
+        using var bufferWriter = new ArrayPoolBufferWriter<byte>();
+        var writer = new Utf8JsonWriter(bufferWriter);
+        await using var _ = writer.ConfigureAwait(false);
+        JsonSerializer.Serialize(writer, messageToSend, CustomCheckMessagesJsonContext.Default.ReportCustomCheckResult);
+        await Send(bufferWriter.WrittenMemory, MessageType, timeToLive, cancellationToken).ConfigureAwait(false);
     }
 
     static readonly string MessageType = typeof(ReportCustomCheckResult).FullName!;
 
-    Task Send(byte[] body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)
+    Task Send(ReadOnlyMemory<byte> body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>
         {
