@@ -26,6 +26,8 @@ var leftTransport = new BridgeTransport(new LearningTransport { StorageDirectory
 var senderEndpoint = new BridgeEndpoint("Sender");
 // A bridge usually runs without the message assemblies, so the event is registered by its assembly-qualified name.
 senderEndpoint.RegisterPublisher("MyEvent, TrimmedEndpoint", "Receiver");
+// The bridge cannot load this assembly, so it subscribes by name only, as it does when the message assembly is not deployed with it.
+senderEndpoint.RegisterPublisher("ExternalEvent, ExternalContracts, Version=1.0.0.0", "Receiver");
 leftTransport.HasEndpoint(senderEndpoint);
 leftTransport.SendHeartbeatTo(serviceControlQueue, frequency: TimeSpan.FromMilliseconds(500));
 leftTransport.ReportCustomChecksTo(serviceControlQueue);
@@ -51,12 +53,14 @@ var receiverConfiguration = CreateEndpointConfiguration("Receiver");
 receiverConfiguration.UseTransport(new LearningTransport { StorageDirectory = rightStorageDirectory });
 receiverConfiguration.AddHandler<MyCommandHandler>();
 receiverConfiguration.AddMessageType<MyEvent>();
+receiverConfiguration.AddMessageType<ExternalEvent>();
 receiverConfiguration.AddMessageType<MyReply>();
 var receiver = await Endpoint.Start(receiverConfiguration);
 
 var senderConfiguration = CreateEndpointConfiguration("Sender");
 senderConfiguration.AddHandler<MyReplyHandler>();
 senderConfiguration.AddHandler<MyEventSubscriber>();
+senderConfiguration.AddHandler<ExternalEventSubscriber>();
 senderConfiguration.AddMessageType<MyCommand>();
 var senderRouting = senderConfiguration.UseTransport(new LearningTransport { StorageDirectory = leftStorageDirectory });
 senderRouting.RouteToEndpoint(typeof(MyCommand), "Receiver");
@@ -71,6 +75,7 @@ await WaitFor(() => MyReplyHandler.Invoked);
 
 // Publish path: the bridge subscribed on behalf of the sender and forwards the event to the left transport.
 await WaitFor(() => MyEventSubscriber.Invoked);
+await WaitFor(() => ExternalEventSubscriber.Invoked);
 
 // Heartbeat and custom check paths: the bridge reports to the ServiceControl queue on the left transport.
 await WaitFor(() => QueueContains(serviceControlQueueDirectory, "\"EndpointName\"") &&
@@ -96,6 +101,12 @@ if (!MyEventSubscriber.Invoked)
 {
     Console.Error.WriteLine("The event was not forwarded to the subscriber.");
     return 3;
+}
+
+if (!ExternalEventSubscriber.Invoked)
+{
+    Console.Error.WriteLine("The event that the bridge subscribed to by name only was not forwarded to the subscriber.");
+    return 6;
 }
 
 if (!QueueContains(serviceControlQueueDirectory, "\"EndpointName\""))
@@ -158,6 +169,7 @@ public sealed class MyCommandHandler : IHandleMessages<MyCommand>
         Invoked = true;
         await context.Reply<MyReply>(new MyReply(message.SomeValue));
         await context.Publish<MyEvent>(new MyEvent(message.SomeValue));
+        await context.Publish<ExternalEvent>(new ExternalEvent(message.SomeValue));
     }
 }
 
@@ -185,6 +197,18 @@ public sealed class MyEventSubscriber : IHandleMessages<MyEvent>
     }
 }
 
+[Handler]
+public sealed class ExternalEventSubscriber : IHandleMessages<ExternalEvent>
+{
+    public static bool Invoked;
+
+    public Task Handle(ExternalEvent message, IMessageHandlerContext context)
+    {
+        Invoked = true;
+        return Task.CompletedTask;
+    }
+}
+
 public sealed class TrimmedScenarioCustomCheck() : CustomCheck(CheckId, "TrimmedScenario")
 {
     public const string CheckId = "TrimmedScenarioCustomCheck";
@@ -203,7 +227,10 @@ public sealed record MyReply(string SomeValue) : IMessage;
 
 public sealed record MyEvent(string SomeValue) : IEvent;
 
+public sealed record ExternalEvent(string SomeValue) : IEvent;
+
 [JsonSerializable(typeof(MyCommand))]
 [JsonSerializable(typeof(MyReply))]
 [JsonSerializable(typeof(MyEvent))]
+[JsonSerializable(typeof(ExternalEvent))]
 public sealed partial class TrimmedEndpointJsonContext : JsonSerializerContext;
