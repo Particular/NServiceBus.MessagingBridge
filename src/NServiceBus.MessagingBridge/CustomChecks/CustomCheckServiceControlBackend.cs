@@ -7,20 +7,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using Performance.TimeToBeReceived;
 using Routing;
+using ServiceControl.Plugin.CustomChecks.Messages;
 using Transport;
 
 class CustomCheckServiceControlBackend(
     string destinationQueue,
     IMessageDispatcher messageDispatcher)
 {
-    public Task Send(object messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
+    public Task Send(ReportCustomCheckResult messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
     {
-        var body = Serialize(messageToSend);
-        // Custom check messages are non-generic types, which have a full name.
-        return Send(body, messageToSend.GetType().FullName!, timeToLive, cancellationToken);
+        var body = JsonSerializer.SerializeToUtf8Bytes(messageToSend, CustomCheckMessagesJsonContext.Default.ReportCustomCheckResult);
+        return Send(body, MessageType, timeToLive, cancellationToken);
     }
 
-    static byte[] Serialize(object messageToSend) => JsonSerializer.SerializeToUtf8Bytes(messageToSend);
+    static readonly string MessageType = typeof(ReportCustomCheckResult).FullName!;
 
     Task Send(byte[] body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)
     {
