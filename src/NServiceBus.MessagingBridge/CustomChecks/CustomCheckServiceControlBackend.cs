@@ -42,9 +42,7 @@ class CustomCheckServiceControlBackend(
 
         var operation =
             new TransportOperation(outgoingMessage, new UnicastAddressTag(destinationQueue), dispatchProperties);
-        return messageSender.Dispatch(new TransportOperations(operation), new TransportTransaction(),
+        return messageDispatcher.Dispatch(new TransportOperations(operation), new TransportTransaction(),
             cancellationToken);
     }
-
-    readonly IMessageDispatcher messageSender = messageDispatcher;
 }
