@@ -98,7 +98,7 @@ class SubscriptionManager
         }
         catch (QueueNotFoundException ex) when (retriesLeft > 0)
         {
-            logger.LogWarning("Failed to send subscription message, retrying", ex);
+            logger.LogWarning(ex, "Failed to send subscription message, retrying");
 
             await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             await DispatchWithRetries(endpointProxy, transportOperations, --retriesLeft, cancellationToken).ConfigureAwait(false);
