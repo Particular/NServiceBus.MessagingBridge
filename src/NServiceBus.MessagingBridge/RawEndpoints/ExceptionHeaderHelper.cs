@@ -4,7 +4,7 @@
     using System.Collections;
     using System.Collections.Generic;
     using System.Linq;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
 
     using static BridgeHeaders;
 
@@ -13,11 +13,7 @@
         const int MaxHeaderSize = 32 * 1024; // Half of 64KB to account for unicode + serializer overhead and 64 is AFAIK the lowest limit of all transports
         const int MaxHeaderLengthToPreventTooLargeHeaders = 16 * 1024;
 
-        static readonly ILog Logger = LogManager.GetLogger(typeof(ExceptionHeaderHelper));
-        static readonly bool IsDebugEnabled = Logger.IsDebugEnabled;
-        static readonly bool IsInfoEnabled = Logger.IsInfoEnabled;
-
-        public static void SetExceptionHeaders(Dictionary<string, string> headers, Exception e)
+        public static void SetExceptionHeaders(Dictionary<string, string> headers, Exception e, ILogger logger)
         {
             // Header values can be null, which the size calculation below tolerates.
             headers[ExceptionInfoExceptionType] = e.GetType().FullName!;
@@ -53,10 +49,10 @@
 
             var totalHeaderSize = headers.Sum(x => x.Key.Length + x.Value?.Length);
 
-            TruncateHeaderAndWarnIfNeeded(headers, ExceptionInfoMessage);
-            TruncateHeaderAndWarnIfNeeded(headers, ExceptionInfoStackTrace);
+            TruncateHeaderAndWarnIfNeeded(headers, ExceptionInfoMessage, logger);
+            TruncateHeaderAndWarnIfNeeded(headers, ExceptionInfoStackTrace, logger);
 
-            if (IsInfoEnabled)
+            if (logger.IsEnabled(LogLevel.Information))
             {
                 foreach (var entry in headers)
                 {
@@ -67,29 +63,26 @@
 
                     if (entry.Value.Length > MaxHeaderLengthToPreventTooLargeHeaders)
                     {
-                        Logger.InfoFormat("Header {0:N0} with value length {1:N0} exceeds threshold of {2:N0} characters", entry.Key, entry.Value.Length, MaxHeaderLengthToPreventTooLargeHeaders);
+                        logger.LogInformation("Header {HeaderKey} with value length {HeaderLength:N0} exceeds threshold of {MaxHeaderLength:N0} characters", entry.Key, entry.Value.Length, MaxHeaderLengthToPreventTooLargeHeaders);
                     }
                 }
             }
 
-            if (IsDebugEnabled)
-            {
-                Logger.DebugFormat("Total size of header of keys and values is {0:N0} characters", totalHeaderSize);
-            }
+            logger.LogDebug("Total size of header of keys and values is {TotalHeaderSize:N0} characters", totalHeaderSize);
 
             if (totalHeaderSize > MaxHeaderSize)
             {
-                Logger.WarnFormat("Total size of header of keys and values is {0:N0} characters exceeds threshold of {1:N0} characters", totalHeaderSize, MaxHeaderSize);
+                logger.LogWarning("Total size of header of keys and values is {TotalHeaderSize:N0} characters exceeds threshold of {MaxHeaderSize:N0} characters", totalHeaderSize, MaxHeaderSize);
             }
         }
 
-        static void TruncateHeaderAndWarnIfNeeded(Dictionary<string, string> headers, string headerKeyName)
+        static void TruncateHeaderAndWarnIfNeeded(Dictionary<string, string> headers, string headerKeyName, ILogger logger)
         {
             var value = headers[headerKeyName];
 
             if (value.Length > MaxHeaderLengthToPreventTooLargeHeaders)
             {
-                Logger.WarnFormat("Truncating header {0} from {1:N0} to {2:N0} characters. Original value:\n{3}", headerKeyName, value.Length, MaxHeaderLengthToPreventTooLargeHeaders, value);
+                logger.LogWarning("Truncating header {HeaderKey} from {HeaderLength:N0} to {MaxHeaderLength:N0} characters. Original value:\n{HeaderValue}", headerKeyName, value.Length, MaxHeaderLengthToPreventTooLargeHeaders, value);
                 value = value.Truncate(MaxHeaderLengthToPreventTooLargeHeaders);
                 headers[headerKeyName] = value;
             }

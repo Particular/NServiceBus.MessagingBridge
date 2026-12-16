@@ -15,7 +15,7 @@ using Transport;
 class HeartbeatSenderBackgroundService(
     FinalizedBridgeConfiguration finalizedBridgeConfiguration,
     IServiceProvider serviceProvider,
-    ILogger<HeartbeatSender> heartbeatSenderLogger) : BackgroundService
+    ILoggerFactory loggerFactory) : BackgroundService
 {
     public override async Task StopAsync(CancellationToken cancellationToken = default)
     {
@@ -48,7 +48,7 @@ class HeartbeatSenderBackgroundService(
     {
         var endpointName = $"MessagingBridge.{bridgeTransportConfiguration.Name}"; // MessageBridge.TransportName
 
-        var criticalError = new RawCriticalError(null);
+        var criticalError = new RawCriticalError(null, loggerFactory);
 
         var hostSettings = new HostSettings(
             endpointName,
@@ -101,7 +101,7 @@ class HeartbeatSenderBackgroundService(
             $"MessagingBridge.{bridgeTransportConfiguration.Name}",
             bridgeTransportConfiguration.Heartbeats.Frequency,
             bridgeTransportConfiguration.Heartbeats.TimeToLive,
-            heartbeatSenderLogger);
+            loggerFactory.CreateLogger<HeartbeatSender>());
 
         return heartBeatSender;
     }

@@ -4,13 +4,16 @@ namespace NServiceBus.Raw
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
 
     class RawCriticalError : CriticalError
     {
-        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task>? onCriticalErrorAction)
-            : base(onCriticalErrorAction) =>
+        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task>? onCriticalErrorAction, ILoggerFactory loggerFactory)
+            : base(onCriticalErrorAction)
+        {
             criticalErrorAction = onCriticalErrorAction;
+            logger = loggerFactory.CreateLogger("NServiceBus");
+        }
 
         public override void Raise(string errorMessage, Exception exception, CancellationToken cancellationToken = default)
         {
@@ -18,7 +21,7 @@ namespace NServiceBus.Raw
             ArgumentException.ThrowIfNullOrWhiteSpace(errorMessage);
             ArgumentNullException.ThrowIfNull(exception);
 
-            LogManager.GetLogger("NServiceBus").Fatal(errorMessage, exception);
+            logger.LogCritical(exception, "{CriticalErrorMessage}", errorMessage);
 
             lock (endpointCriticalLock)
             {
@@ -71,6 +74,7 @@ namespace NServiceBus.Raw
         IReceivingRawEndpoint? endpoint;
 
         readonly Func<CriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
+        readonly ILogger logger;
         readonly List<LatentCritical> criticalErrors = [];
         readonly object endpointCriticalLock = new object();
 

@@ -18,11 +18,11 @@ class CustomChecksBackgroundService : BackgroundService
         FinalizedBridgeConfiguration bridgeConfiguration,
         IEnumerable<ICustomCheck> customChecks,
         IServiceProvider serviceProvider,
-        ILogger<TimerBasedPeriodicCheck> periodicCheckLogger)
+        ILoggerFactory loggerFactory)
     {
         this.bridgeConfiguration = bridgeConfiguration;
         this.serviceProvider = serviceProvider;
-        this.periodicCheckLogger = periodicCheckLogger;
+        this.loggerFactory = loggerFactory;
         this.customChecks = customChecks.ToList();
     }
 
@@ -95,7 +95,7 @@ class CustomChecksBackgroundService : BackgroundService
             var timerBasedPeriodicCheck = new TimerBasedPeriodicCheck(
                 customCheck,
                 resultReporters,
-                periodicCheckLogger);
+                loggerFactory.CreateLogger<TimerBasedPeriodicCheck>());
 
             timerBasedPeriodicCheck.Start();
 
@@ -117,7 +117,7 @@ class CustomChecksBackgroundService : BackgroundService
     {
         var endpointName = $"MessagingBridge.{bridgeTransportConfiguration.Name}"; // MessageBridge.TransportName
 
-        var criticalError = new RawCriticalError(null);
+        var criticalError = new RawCriticalError(null, loggerFactory);
 
         var hostSettings = new HostSettings(
             endpointName,
@@ -143,7 +143,7 @@ class CustomChecksBackgroundService : BackgroundService
 
     FinalizedBridgeConfiguration bridgeConfiguration;
     IServiceProvider serviceProvider;
-    ILogger<TimerBasedPeriodicCheck> periodicCheckLogger;
+    ILoggerFactory loggerFactory;
     List<ICustomCheck> customChecks;
     List<TimerBasedPeriodicCheck> timerPeriodicChecks = null!;
 }

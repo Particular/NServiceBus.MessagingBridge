@@ -10,7 +10,7 @@ namespace NServiceBus.Raw
     {
         public async Task<IStartableRawEndpoint> Initialize(CancellationToken cancellationToken = default)
         {
-            var criticalError = new RawCriticalError(rawEndpointConfiguration.OnCriticalError);
+            var criticalError = new RawCriticalError(rawEndpointConfiguration.OnCriticalError, rawEndpointConfiguration.LoggerFactory);
 
             var hostSettings = new HostSettings(
                 rawEndpointConfiguration.EndpointName,

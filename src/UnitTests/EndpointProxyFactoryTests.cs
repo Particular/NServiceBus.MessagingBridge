@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NServiceBus;
 using NServiceBus.Raw;
 using NServiceBus.Transport;
@@ -33,7 +34,7 @@ public class EndpointProxyFactoryTests
             .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>());
         services.AddTransportServices(bridgeTransport);
         await using var serviceProvider = services.BuildServiceProvider();
-        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, bridgeConfiguration);
+        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, bridgeConfiguration, NullLoggerFactory.Instance);
         var startableEndpoint = endpointKind == EndpointKind.Dispatcher
             ? await endpointProxyFactory.CreateDispatcher(bridgeTransport, CancellationToken.None)
             : await endpointProxyFactory.CreateProxy(new BridgeEndpoint("Sales"), bridgeTransport, CancellationToken.None);

@@ -2,7 +2,7 @@ namespace NServiceBus.Raw
 {
     using System.Threading;
     using System.Threading.Tasks;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Settings;
     using NServiceBus.Transport;
 
@@ -11,10 +11,13 @@ namespace NServiceBus.Raw
         public RunningRawEndpointInstance(
             string endpointName,
             RawTransportReceiver? receiver,
-            TransportInfrastructure transportInfrastructure)
+            TransportInfrastructure transportInfrastructure,
+            ILoggerFactory loggerFactory)
         {
             this.receiver = receiver;
             this.transportInfrastructure = transportInfrastructure;
+            this.loggerFactory = loggerFactory;
+            logger = loggerFactory.CreateLogger<RunningRawEndpointInstance>();
             EndpointName = endpointName;
         }
 
@@ -26,11 +29,11 @@ namespace NServiceBus.Raw
         {
             if (receiver != null)
             {
-                Log.Info("Stopping receiver.");
+                logger.LogInformation("Stopping receiver.");
                 await receiver.Stop(cancellationToken).ConfigureAwait(false);
-                Log.Info("Receiver stopped.");
+                logger.LogInformation("Receiver stopped.");
             }
-            return new StoppableRawEndpoint(transportInfrastructure);
+            return new StoppableRawEndpoint(transportInfrastructure, loggerFactory.CreateLogger<StoppableRawEndpoint>());
         }
 
         // TransportAddress and SubscriptionManager throw for a send-only instance, which has no receiver.
@@ -48,7 +51,7 @@ namespace NServiceBus.Raw
 
         readonly TransportInfrastructure transportInfrastructure;
         readonly RawTransportReceiver? receiver;
-
-        static readonly ILog Log = LogManager.GetLogger<RunningRawEndpointInstance>();
+        readonly ILoggerFactory loggerFactory;
+        readonly ILogger logger;
     }
 }

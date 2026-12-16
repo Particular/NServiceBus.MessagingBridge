@@ -4,6 +4,7 @@ namespace NServiceBus.Raw
     using System.Diagnostics.CodeAnalysis;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Transport;
 
     /// <summary>
@@ -16,8 +17,9 @@ namespace NServiceBus.Raw
         /// </summary>
         public static RawEndpointConfiguration CreateSendOnly(
             string endpointName,
-            TransportDefinition transportDefinition)
-            => new(endpointName, transportDefinition, null, null);
+            TransportDefinition transportDefinition,
+            ILoggerFactory loggerFactory)
+            => new(endpointName, transportDefinition, loggerFactory, null, null);
 
         /// <summary>
         /// Creates a regular raw endpoint config.
@@ -28,11 +30,13 @@ namespace NServiceBus.Raw
             Func<MessageContext,
                 IMessageDispatcher,
                 CancellationToken, Task> onMessage,
-            string poisonMessageQueue) => new(endpointName, transportDefinition, onMessage, poisonMessageQueue);
+            string poisonMessageQueue,
+            ILoggerFactory loggerFactory) => new(endpointName, transportDefinition, loggerFactory, onMessage, poisonMessageQueue);
 
         RawEndpointConfiguration(
             string endpointName,
             TransportDefinition transportDefinition,
+            ILoggerFactory loggerFactory,
             Func<MessageContext, IMessageDispatcher, CancellationToken, Task>? onMessage,
             string? poisonMessageQueue)
         {
@@ -40,6 +44,7 @@ namespace NServiceBus.Raw
 
             EndpointName = endpointName;
             TransportDefinition = transportDefinition;
+            LoggerFactory = loggerFactory;
             OnMessage = onMessage;
             PoisonMessageQueue = poisonMessageQueue;
             ErrorHandlingPolicy = new DefaultErrorHandlingPolicy(3);
@@ -136,5 +141,6 @@ namespace NServiceBus.Raw
         internal bool PublishAndSubscribeDisabled { get; private set; }
         internal Func<ICriticalErrorContext, CancellationToken, Task> OnCriticalError { get; private set; }
         internal IServiceProvider? ServiceProvider { get; private set; }
+        internal ILoggerFactory LoggerFactory { get; }
     }
 }
