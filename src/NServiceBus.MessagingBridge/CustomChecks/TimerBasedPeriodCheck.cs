@@ -12,7 +12,7 @@ class TimerBasedPeriodicCheck(
         ICustomCheck,
         CheckResult,
         CancellationToken,
-        Task>> messageDispatchers)
+        Task>> resultReporters)
 {
     static readonly ILog Logger = LogManager.GetLogger<TimerBasedPeriodicCheck>();
 
@@ -44,11 +44,11 @@ class TimerBasedPeriodicCheck(
 
                     var sendMessageTasks = new List<Task>();
 
-                    foreach (var messageDispatcher in messageDispatchers)
+                    foreach (var resultReporter in resultReporters)
                     {
                         try
                         {
-                            sendMessageTasks.Add(messageDispatcher(check, result, cancellationToken));
+                            sendMessageTasks.Add(resultReporter(check, result, cancellationToken));
                         }
                         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                         {

@@ -44,7 +44,7 @@ class CustomChecksBackgroundService : BackgroundService
 
         var hostInfo = GetHostInformation();
 
-        var sendOnlyMessageDispatchers = new List<Func<ICustomCheck, CheckResult, CancellationToken, Task>>();
+        var resultReporters = new List<Func<ICustomCheck, CheckResult, CancellationToken, Task>>();
 
         foreach (var bridgeTransportConfiguration in bridgeConfiguration.TransportConfigurations)
         {
@@ -59,7 +59,7 @@ class CustomChecksBackgroundService : BackgroundService
                         bridgeTransportConfiguration.CustomChecks.ServiceControlQueue,
                         sendOnlyMessageDispatcher);
 
-                sendOnlyMessageDispatchers.Add(async (check, checkResult, cancellationToken) =>
+                resultReporters.Add(async (check, checkResult, cancellationToken) =>
                 {
                     var message = new ReportCustomCheckResult
                     {
@@ -91,7 +91,7 @@ class CustomChecksBackgroundService : BackgroundService
         {
             var timerBasedPeriodicCheck = new TimerBasedPeriodicCheck(
                 customCheck,
-                sendOnlyMessageDispatchers);
+                resultReporters);
 
             timerBasedPeriodicCheck.Start();
 
