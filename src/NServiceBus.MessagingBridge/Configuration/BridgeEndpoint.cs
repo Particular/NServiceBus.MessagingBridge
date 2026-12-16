@@ -35,7 +35,7 @@
         /// <summary>
         /// Registers the publisher of the event type `T`
         /// </summary>
-        public void RegisterPublisher<T>(string publisher)
+        public void RegisterPublisher<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] T>(string publisher)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(publisher);
 
@@ -45,7 +45,7 @@
         /// <summary>
         /// Registers the publisher of the given event type
         /// </summary>
-        public void RegisterPublisher(Type eventType, string publisher)
+        public void RegisterPublisher([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type eventType, string publisher)
         {
             ArgumentNullException.ThrowIfNull(eventType);
             ArgumentException.ThrowIfNullOrWhiteSpace(publisher);

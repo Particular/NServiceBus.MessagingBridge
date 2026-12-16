@@ -58,7 +58,7 @@ partial class SubscriptionManager
         }
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "Loading the event type is best effort. A type that is missing or removed by trimming falls back to a name-only stand-in.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "Loading the event type is best effort. A type that is missing or removed by trimming falls back to a name-only stand-in, and a loaded type may lack interfaces that trimming removed.")]
     Type GetEventType(BridgeEndpoint endpoint, BridgeEndpoint.Subscription subscription)
     {
         if (subscription.EventType is { } eventType)

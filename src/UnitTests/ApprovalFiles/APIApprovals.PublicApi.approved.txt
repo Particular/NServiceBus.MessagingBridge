@@ -17,9 +17,9 @@ namespace NServiceBus
     {
         public BridgeEndpoint(string name) { }
         public BridgeEndpoint(string name, string queueAddress) { }
-        public void RegisterPublisher(System.Type eventType, string publisher) { }
+        public void RegisterPublisher([System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.Interfaces)] System.Type eventType, string publisher) { }
         public void RegisterPublisher(string eventTypeAssemblyQualifiedName, string publisher) { }
-        public void RegisterPublisher<T>(string publisher) { }
+        public void RegisterPublisher<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.Interfaces)]  T>(string publisher) { }
     }
     public class BridgeTransport
     {
