@@ -6,7 +6,7 @@ namespace NServiceBus.Raw
     using NServiceBus.Settings;
     using NServiceBus.Transport;
 
-    class RunningRawEndpointInstance : IReceivingRawEndpoint
+    partial class RunningRawEndpointInstance : IReceivingRawEndpoint
     {
         public RunningRawEndpointInstance(
             string endpointName,
@@ -29,9 +29,9 @@ namespace NServiceBus.Raw
         {
             if (receiver != null)
             {
-                logger.LogInformation("Stopping receiver.");
+                LogStoppingReceiver(logger);
                 await receiver.Stop(cancellationToken).ConfigureAwait(false);
-                logger.LogInformation("Receiver stopped.");
+                LogReceiverStopped(logger);
             }
             return new StoppableRawEndpoint(transportInfrastructure, loggerFactory.CreateLogger<StoppableRawEndpoint>());
         }
@@ -53,5 +53,11 @@ namespace NServiceBus.Raw
         readonly RawTransportReceiver? receiver;
         readonly ILoggerFactory loggerFactory;
         readonly ILogger logger;
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Stopping receiver.")]
+        static partial void LogStoppingReceiver(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Receiver stopped.")]
+        static partial void LogReceiverStopped(ILogger logger);
     }
 }

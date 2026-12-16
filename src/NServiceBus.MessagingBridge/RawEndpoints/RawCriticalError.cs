@@ -6,7 +6,7 @@ namespace NServiceBus.Raw
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
 
-    class RawCriticalError : CriticalError
+    partial class RawCriticalError : CriticalError
     {
         public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task>? onCriticalErrorAction, ILoggerFactory loggerFactory)
             : base(onCriticalErrorAction)
@@ -21,7 +21,7 @@ namespace NServiceBus.Raw
             ArgumentException.ThrowIfNullOrWhiteSpace(errorMessage);
             ArgumentNullException.ThrowIfNull(exception);
 
-            logger.LogCritical(exception, "{CriticalErrorMessage}", errorMessage);
+            LogCriticalError(logger, exception, errorMessage);
 
             lock (endpointCriticalLock)
             {
@@ -75,6 +75,9 @@ namespace NServiceBus.Raw
 
         readonly Func<CriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
         readonly ILogger logger;
+
+        [LoggerMessage(Level = LogLevel.Critical, Message = "{CriticalErrorMessage}")]
+        static partial void LogCriticalError(ILogger logger, Exception exception, string criticalErrorMessage);
         readonly List<LatentCritical> criticalErrors = [];
         readonly object endpointCriticalLock = new object();
 

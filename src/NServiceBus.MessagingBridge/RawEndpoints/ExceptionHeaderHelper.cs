@@ -8,7 +8,7 @@
 
     using static BridgeHeaders;
 
-    static class ExceptionHeaderHelper
+    static partial class ExceptionHeaderHelper
     {
         const int MaxHeaderSize = 32 * 1024; // Half of 64KB to account for unicode + serializer overhead and 64 is AFAIK the lowest limit of all transports
         const int MaxHeaderLengthToPreventTooLargeHeaders = 16 * 1024;
@@ -63,16 +63,16 @@
 
                     if (entry.Value.Length > MaxHeaderLengthToPreventTooLargeHeaders)
                     {
-                        logger.LogInformation("Header {HeaderKey} with value length {HeaderLength:N0} exceeds threshold of {MaxHeaderLength:N0} characters", entry.Key, entry.Value.Length, MaxHeaderLengthToPreventTooLargeHeaders);
+                        LogHeaderExceedsThreshold(logger, entry.Key, entry.Value.Length, MaxHeaderLengthToPreventTooLargeHeaders);
                     }
                 }
             }
 
-            logger.LogDebug("Total size of header of keys and values is {TotalHeaderSize:N0} characters", totalHeaderSize);
+            LogTotalHeaderSize(logger, totalHeaderSize);
 
             if (totalHeaderSize > MaxHeaderSize)
             {
-                logger.LogWarning("Total size of header of keys and values is {TotalHeaderSize:N0} characters exceeds threshold of {MaxHeaderSize:N0} characters", totalHeaderSize, MaxHeaderSize);
+                LogTotalHeaderSizeExceedsThreshold(logger, totalHeaderSize, MaxHeaderSize);
             }
         }
 
@@ -82,11 +82,23 @@
 
             if (value.Length > MaxHeaderLengthToPreventTooLargeHeaders)
             {
-                logger.LogWarning("Truncating header {HeaderKey} from {HeaderLength:N0} to {MaxHeaderLength:N0} characters. Original value:\n{HeaderValue}", headerKeyName, value.Length, MaxHeaderLengthToPreventTooLargeHeaders, value);
+                LogTruncatingHeader(logger, headerKeyName, value.Length, MaxHeaderLengthToPreventTooLargeHeaders, value);
                 value = value.Truncate(MaxHeaderLengthToPreventTooLargeHeaders);
                 headers[headerKeyName] = value;
             }
         }
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Header {HeaderKey} with value length {HeaderLength:N0} exceeds threshold of {MaxHeaderLength:N0} characters")]
+        static partial void LogHeaderExceedsThreshold(ILogger logger, string headerKey, int headerLength, int maxHeaderLength);
+
+        [LoggerMessage(Level = LogLevel.Debug, Message = "Total size of header of keys and values is {TotalHeaderSize:N0} characters")]
+        static partial void LogTotalHeaderSize(ILogger logger, int? totalHeaderSize);
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "Total size of header of keys and values is {TotalHeaderSize:N0} characters exceeds threshold of {MaxHeaderSize:N0} characters")]
+        static partial void LogTotalHeaderSizeExceedsThreshold(ILogger logger, int? totalHeaderSize, int maxHeaderSize);
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "Truncating header {HeaderKey} from {HeaderLength:N0} to {MaxHeaderLength:N0} characters. Original value:\n{HeaderValue}")]
+        static partial void LogTruncatingHeader(ILogger logger, string headerKey, int headerLength, int maxHeaderLength, string headerValue);
 
         static string GetMessage(this Exception exception)
         {

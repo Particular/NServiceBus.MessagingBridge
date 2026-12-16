@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Raw;
 
-class StartableBridge(
+partial class StartableBridge(
     FinalizedBridgeConfiguration configuration,
     EndpointRegistry endpointRegistry,
     SubscriptionManager subscriptionManager,
@@ -31,8 +31,11 @@ class StartableBridge(
             }
         }
 
-        logger.LogInformation("Bridge startup complete");
+        LogStartupComplete(logger);
 
         return new RunningBridge(stoppableEndpointProxies);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bridge startup complete")]
+    static partial void LogStartupComplete(ILogger logger);
 }

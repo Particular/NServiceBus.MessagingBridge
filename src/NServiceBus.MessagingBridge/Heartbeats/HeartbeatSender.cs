@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 using ServiceControl.Plugin.Heartbeat.Messages;
 using Transport;
 
-class HeartbeatSender(
+partial class HeartbeatSender(
     IMessageDispatcher dispatcher,
     HostInformation hostInfo,
     HeartbeatServiceControlBackend backend,
@@ -19,7 +19,7 @@ class HeartbeatSender(
 {
     async Task SendHeartbeatsAndSwallowExceptions(CancellationToken cancellationToken)
     {
-        logger.LogDebug("Start sending heartbeats every {Interval}", interval);
+        LogStartSending(logger, interval);
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -40,12 +40,12 @@ class HeartbeatSender(
             catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
                 // private token, sender is being stopped, log the exception in case the stack trace is ever needed for debugging
-                logger.LogDebug(ex, "Operation canceled while stopping heartbeat sending.");
+                LogStopCanceled(logger, ex);
                 break;
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Unable to send heartbeat to ServiceControl.");
+                LogHeartbeatFailed(logger, ex);
             }
         }
     }
@@ -54,7 +54,7 @@ class HeartbeatSender(
     {
         try
         {
-            logger.LogDebug("Send endpoint startup message");
+            LogSendingStartupMessage(logger);
 
             await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
 
@@ -73,19 +73,19 @@ class HeartbeatSender(
         catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
         {
             // private token, check is being stopped, log the exception in case the stack trace is ever needed for debugging
-            logger.LogDebug(ex, "Operation canceled while stopping heartbeat sending.");
+            LogStopCanceled(logger, ex);
             return;
         }
         catch (Exception ex)
         {
             if (retry)
             {
-                logger.LogWarning(ex, "Unable to register endpoint startup with ServiceControl. Going to reattempt registration after {RetryInterval}.", registrationRetryInterval);
+                LogStartupRegistrationFailedWillRetry(logger, ex, registrationRetryInterval);
                 await SendEndpointStartupMessageAndSwallowExceptions(startupTime, registrationRetryInterval, false, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                logger.LogWarning(ex, "Unable to register endpoint startup with ServiceControl.");
+                LogStartupRegistrationFailed(logger, ex);
             }
         }
     }
@@ -113,4 +113,22 @@ class HeartbeatSender(
     CancellationTokenSource? stoppingCancelationTokenSource;
 
     static readonly TimeSpan registrationRetryInterval = TimeSpan.FromMinutes(1);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Start sending heartbeats every {Interval}")]
+    static partial void LogStartSending(ILogger logger, TimeSpan interval);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Operation canceled while stopping heartbeat sending.")]
+    static partial void LogStopCanceled(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to send heartbeat to ServiceControl.")]
+    static partial void LogHeartbeatFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Send endpoint startup message")]
+    static partial void LogSendingStartupMessage(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to register endpoint startup with ServiceControl. Going to reattempt registration after {RetryInterval}.")]
+    static partial void LogStartupRegistrationFailedWillRetry(ILogger logger, Exception exception, TimeSpan retryInterval);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unable to register endpoint startup with ServiceControl.")]
+    static partial void LogStartupRegistrationFailed(ILogger logger, Exception exception);
 }

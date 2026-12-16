@@ -12,7 +12,7 @@ using NServiceBus.Unicast.Messages;
 using NServiceBus.Unicast.Queuing;
 using NServiceBus.Unicast.Transport;
 
-class SubscriptionManager
+partial class SubscriptionManager
 {
     public SubscriptionManager(
         ILogger<SubscriptionManager> logger,
@@ -98,12 +98,15 @@ class SubscriptionManager
         }
         catch (QueueNotFoundException ex) when (retriesLeft > 0)
         {
-            logger.LogWarning(ex, "Failed to send subscription message, retrying");
+            LogSubscriptionDispatchRetry(logger, ex);
 
             await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             await DispatchWithRetries(endpointProxy, transportOperations, --retriesLeft, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send subscription message, retrying")]
+    static partial void LogSubscriptionDispatchRetry(ILogger logger, Exception exception);
 
     static readonly RuntimeTypeGenerator TypeGenerator = new RuntimeTypeGenerator();
     readonly ILogger<SubscriptionManager> logger;

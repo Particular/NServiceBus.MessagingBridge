@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
-class TimerBasedPeriodicCheck(
+partial class TimerBasedPeriodicCheck(
         ICustomCheck check,
         IEnumerable<Func<
         ICustomCheck,
@@ -51,7 +51,7 @@ class TimerBasedPeriodicCheck(
                         }
                         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                         {
-                            logger.LogWarning(ex, "Failed to send periodic check to ServiceControl.");
+                            LogReportFailed(logger, ex);
                         }
                     }
 
@@ -59,7 +59,7 @@ class TimerBasedPeriodicCheck(
                 }
                 catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                 {
-                    logger.LogError(ex, "Custom check failed but can be retried.");
+                    LogCheckFailedRetryable(logger, ex);
                 }
 
                 if (!check.Interval.HasValue)
@@ -72,12 +72,12 @@ class TimerBasedPeriodicCheck(
             catch (Exception ex) when (ex.IsCausedBy(cancellationToken))
             {
                 // private token, check is being stopped, log the exception in case the stack trace is ever needed for debugging
-                logger.LogDebug(ex, "Operation canceled while stopping custom check.");
+                LogStopCanceled(logger, ex);
                 break;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Custom check failed and cannot be retried.");
+                LogCheckFailedNotRetryable(logger, ex);
                 break;
             }
         }
@@ -92,8 +92,23 @@ class TimerBasedPeriodicCheck(
         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
         {
             var checkType = check.GetType();
-            logger.LogError(ex, "'{CustomCheckType}' implementation failed to run.", checkType);
+            LogCheckImplementationFailed(logger, ex, checkType);
             return CheckResult.Failed($"'{checkType}' implementation failed to run.");
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send periodic check to ServiceControl.")]
+    static partial void LogReportFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Custom check failed but can be retried.")]
+    static partial void LogCheckFailedRetryable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Operation canceled while stopping custom check.")]
+    static partial void LogStopCanceled(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Custom check failed and cannot be retried.")]
+    static partial void LogCheckFailedNotRetryable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "'{CustomCheckType}' implementation failed to run.")]
+    static partial void LogCheckImplementationFailed(ILogger logger, Exception exception, Type customCheckType);
 }

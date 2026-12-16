@@ -6,7 +6,7 @@ using NServiceBus;
 using NServiceBus.Faults;
 using NServiceBus.Transport;
 
-sealed class MessageShovel(
+sealed partial class MessageShovel(
     ILogger<MessageShovel> logger,
     IEndpointRegistry targetEndpointRegistry,
     FinalizedBridgeConfiguration finalizedBridgeConfiguration) : IMessageShovel
@@ -79,10 +79,7 @@ sealed class MessageShovel(
                 transferContext.PassTransportTransaction ? messageContext.TransportTransaction : new TransportTransaction(),
                 cancellationToken).ConfigureAwait(false);
 
-            if (logger.IsEnabled(LogLevel.Debug))
-            {
-                logger.LogDebug("{TransferDetails}: Transferred message {MessageId}", transferDetails, messageToSend.MessageId);
-            }
+            LogMessageTransferred(logger, transferDetails, messageToSend.MessageId);
         }
         catch (Exception ex) when (ex.IsCausedBy(cancellationToken))
         {
@@ -121,4 +118,7 @@ sealed class MessageShovel(
     }
 
     readonly bool translateReplyToAddressForFailedMessages = finalizedBridgeConfiguration.TranslateReplyToAddressForFailedMessages;
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "{TransferDetails}: Transferred message {MessageId}")]
+    static partial void LogMessageTransferred(ILogger logger, string transferDetails, string messageId);
 }

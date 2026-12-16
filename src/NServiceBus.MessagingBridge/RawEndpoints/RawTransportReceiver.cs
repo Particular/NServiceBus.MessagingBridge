@@ -6,7 +6,7 @@ namespace NServiceBus.Raw
     using Microsoft.Extensions.Logging;
     using NServiceBus.Transport;
 
-    class RawTransportReceiver
+    partial class RawTransportReceiver
     {
         public RawTransportReceiver(
             IMessageReceiver pushMessages,
@@ -36,7 +36,7 @@ namespace NServiceBus.Raw
 
             try
             {
-                logger.LogDebug("Receiver is starting, listening to queue {ReceiveAddress}.", Receiver.ReceiveAddress);
+                LogReceiverStarting(logger, Receiver.ReceiveAddress);
 
                 await Receiver.StartReceive(cancellationToken).ConfigureAwait(false);
 
@@ -74,5 +74,8 @@ namespace NServiceBus.Raw
         readonly PushRuntimeSettings pushRuntimeSettings;
         readonly Func<MessageContext, CancellationToken, Task> onMessage;
         readonly ILogger<RawTransportReceiver> logger;
+
+        [LoggerMessage(Level = LogLevel.Debug, Message = "Receiver is starting, listening to queue {ReceiveAddress}.")]
+        static partial void LogReceiverStarting(ILogger logger, string receiveAddress);
     }
 }

@@ -156,7 +156,7 @@ namespace NServiceBus
 
                 if (allowMultiplePublishersSameEvent)
                 {
-                    logger.LogWarning("The following subscriptions with multiple registered publishers are ignored as best practices are not enforced:\r{events}", data);
+                    LogIgnoredMultiplePublishers(logger, data);
                 }
                 else
                 {
@@ -175,7 +175,7 @@ namespace NServiceBus
             {
                 transportTransactionMode = TransportTransactionMode.ReceiveOnly;
 
-                logger.LogInformation("Bridge transaction mode defaulted to TransportTransactionMode.ReceiveOnly");
+                LogTransactionModeDefaultedToReceiveOnly(logger);
             }
             else
             {
@@ -183,12 +183,12 @@ namespace NServiceBus
                 {
                     transportTransactionMode = TransportTransactionMode.ReceiveOnly;
 
-                    logger.LogInformation("Bridge transaction mode explicitly lowered to ReceiveOnly");
+                    LogTransactionModeLoweredToReceiveOnly(logger);
                 }
                 else
                 {
                     transportTransactionMode = TransportTransactionMode.TransactionScope;
-                    logger.LogInformation("Bridge transaction mode defaulted to TransportTransactionMode.TransactionScope since all transports supports it");
+                    LogTransactionModeDefaultedToTransactionScope(logger);
                 }
             }
 
@@ -199,6 +199,18 @@ namespace NServiceBus
 
             return new FinalizedBridgeConfiguration(transportConfigurations, translateReplyToAddressForFailedMessages, criticalErrorAction);
         }
+
+        [LoggerMessage(Level = LogLevel.Warning, Message = "The following subscriptions with multiple registered publishers are ignored as best practices are not enforced:\r{events}")]
+        static partial void LogIgnoredMultiplePublishers(ILogger logger, StringBuilder events);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode defaulted to TransportTransactionMode.ReceiveOnly")]
+        static partial void LogTransactionModeDefaultedToReceiveOnly(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode explicitly lowered to ReceiveOnly")]
+        static partial void LogTransactionModeLoweredToReceiveOnly(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode defaulted to TransportTransactionMode.TransactionScope since all transports supports it")]
+        static partial void LogTransactionModeDefaultedToTransactionScope(ILogger logger);
 
         bool runInReceiveOnlyTransactionMode;
         bool allowMultiplePublishersSameEvent;
