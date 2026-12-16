@@ -35,9 +35,11 @@ public class EndpointRegistryTests
         target.HasEndpoint(endpoint);
         var source = new BridgeTransport(new DispatchCapturingTransport()) { Name = "Source" };
 
-        await using var serviceProvider = new ServiceCollection()
-            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>())
-            .BuildServiceProvider();
+        var services = new ServiceCollection()
+            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>());
+        services.AddTransportServices(source);
+        services.AddTransportServices(target);
+        await using var serviceProvider = services.BuildServiceProvider();
         var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, new FinalizedBridgeConfiguration([], false));
         var registry = new EndpointRegistry(endpointProxyFactory, new FakeLogger<StartableBridge>());
 

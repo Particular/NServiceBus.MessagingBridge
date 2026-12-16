@@ -50,7 +50,7 @@ class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConf
             transportEndpointConfiguration.CriticalErrorAction(bridgeConfiguration.CriticalErrorAction);
         }
 
-        transportEndpointConfiguration.UseServiceProvider(serviceProvider);
+        transportEndpointConfiguration.UseServiceProvider(serviceProvider.GetTransportServiceProvider(transportConfiguration));
         transportEndpointConfiguration.LimitMessageProcessingConcurrencyTo(transportConfiguration.Concurrency);
         transportEndpointConfiguration.CustomErrorHandlingPolicy(new MessageShovelErrorHandlingPolicy(
             serviceProvider.GetRequiredService<ILogger<MessageShovelErrorHandlingPolicy>>()));
@@ -61,7 +61,7 @@ class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConf
     public Task<IStartableRawEndpoint> CreateDispatcher(BridgeTransport transportConfiguration, CancellationToken cancellationToken = default)
     {
         var endpointConfiguration = RawEndpointConfiguration.CreateSendOnly($"bridge-dispatcher-{transportConfiguration.Name}", transportConfiguration.TransportDefinition);
-        endpointConfiguration.UseServiceProvider(serviceProvider);
+        endpointConfiguration.UseServiceProvider(serviceProvider.GetTransportServiceProvider(transportConfiguration));
 
         if (bridgeConfiguration.CriticalErrorAction != null)
         {

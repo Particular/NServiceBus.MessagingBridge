@@ -38,7 +38,7 @@ namespace NServiceBus
         {
             foreach (var transportConfiguration in transportConfigurations)
             {
-                transportConfiguration.TransportDefinition.ConfigureServices(services);
+                services.AddTransportServices(transportConfiguration);
             }
         }
 

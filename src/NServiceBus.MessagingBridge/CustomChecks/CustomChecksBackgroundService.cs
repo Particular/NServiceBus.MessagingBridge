@@ -123,7 +123,7 @@ class CustomChecksBackgroundService : BackgroundService
             false,
             null)
         {
-            ServiceProvider = serviceProvider
+            ServiceProvider = serviceProvider.GetTransportServiceProvider(bridgeTransportConfiguration)
         };
 
         var transportInfrastructure =

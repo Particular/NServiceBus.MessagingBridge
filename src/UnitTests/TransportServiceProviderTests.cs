@@ -16,7 +16,7 @@ using NUnit.Framework;
 public class TransportServiceProviderTests
 {
     [Test]
-    public async Task Transports_resolve_the_services_they_registered_from_the_host_provider()
+    public async Task Each_transport_resolves_its_own_services_and_the_host_services_keyed_by_its_name()
     {
         var storageDirectory = Path.Combine(Path.GetTempPath(), "bridge-transport-service-provider", Guid.NewGuid().ToString("N"));
         var leftTransport = new ServiceRecordingTransport(Path.Combine(storageDirectory, "left"));
@@ -36,6 +36,8 @@ public class TransportServiceProviderTests
             bridgeConfiguration.AddTransport(right);
 
             var builder = Host.CreateApplicationBuilder();
+            var leftHostService = new HostService();
+            builder.Services.AddKeyedSingleton("left", leftHostService);
             builder.UseNServiceBusBridge(bridgeConfiguration);
 
             using var host = builder.Build();
@@ -48,6 +50,8 @@ public class TransportServiceProviderTests
                 Assert.That(rightTransport.InitializedHosts, Is.SupersetOf(["Sales", "bridge-dispatcher-right"]));
                 Assert.That(leftTransport.ResolvedServices, Has.All.SameAs(leftTransport.RegisteredService));
                 Assert.That(rightTransport.ResolvedServices, Has.All.SameAs(rightTransport.RegisteredService));
+                Assert.That(leftTransport.ResolvedHostServices, Has.All.SameAs(leftHostService));
+                Assert.That(rightTransport.ResolvedHostServices, Has.All.Null);
             }
         }
         finally
@@ -65,14 +69,16 @@ public class TransportServiceProviderTests
         public TransportService RegisteredService { get; } = new();
         public ConcurrentBag<string> InitializedHosts { get; } = [];
         public ConcurrentBag<TransportService?> ResolvedServices { get; } = [];
+        public ConcurrentBag<HostService?> ResolvedHostServices { get; } = [];
 
         protected override void ConfigureServicesCore(IServiceCollection services) =>
-            services.AddKeyedSingleton(this, RegisteredService);
+            services.AddSingleton(RegisteredService);
 
         public override Task<TransportInfrastructure> Initialize(HostSettings hostSettings, ReceiveSettings[] receivers, string[] sendingAddresses, CancellationToken cancellationToken = default)
         {
             InitializedHosts.Add(hostSettings.Name);
-            ResolvedServices.Add(hostSettings.SupportsDependencyInjection ? hostSettings.ServiceProvider.GetKeyedService<TransportService>(this) : null);
+            ResolvedServices.Add(hostSettings.ServiceProvider?.GetService<TransportService>());
+            ResolvedHostServices.Add(hostSettings.ServiceProvider?.GetService<HostService>());
 
             return inner.Initialize(hostSettings, receivers, sendingAddresses, cancellationToken);
         }
@@ -83,4 +89,6 @@ public class TransportServiceProviderTests
     }
 
     sealed class TransportService;
+
+    sealed class HostService;
 }
