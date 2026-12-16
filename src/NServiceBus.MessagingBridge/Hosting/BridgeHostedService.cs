@@ -6,15 +6,14 @@ using ILoggerFactory = Microsoft.Extensions.Logging.ILoggerFactory;
 
 class BridgeHostedService(
     IStartableBridge startableBridge,
-    ILoggerFactory loggerFactory,
-    DeferredLoggerFactory deferredLoggerFactory) : IHostedService
+    ILoggerFactory loggerFactory) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
+        // Raw endpoints run outside an endpoint logging slot, so LogManager loggers use the default factory.
 #pragma warning disable CS0618 // Type or member is obsolete
         LogManager.UseFactory(new LoggerFactory(loggerFactory));
 #pragma warning restore CS0618 // Type or member is obsolete
-        deferredLoggerFactory.FlushAll(loggerFactory);
 
         runningBridge = await startableBridge.Start(cancellationToken)
             .ConfigureAwait(false);
