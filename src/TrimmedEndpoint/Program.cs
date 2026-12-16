@@ -38,6 +38,7 @@ var rightTransport = new BridgeTransport(new LearningTransport { StorageDirector
 };
 rightTransport.HasEndpoint("Receiver");
 bridgeConfiguration.AddTransport(rightTransport);
+bridgeConfiguration.AddCustomCheck<TrimmedScenarioCustomCheck>();
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.UseNServiceBusBridge(bridgeConfiguration);

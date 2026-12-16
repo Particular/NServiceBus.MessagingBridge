@@ -2,6 +2,7 @@ namespace NServiceBus
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
     using System.Text;
     using System.Threading;
@@ -41,6 +42,15 @@ namespace NServiceBus
                 services.AddTransportServices(transportConfiguration);
             }
         }
+
+        /// <summary>
+        /// Registers a custom check. Trimmed and NativeAOT applications must register their custom checks with this method because assembly scanning cannot reliably discover them.
+        /// </summary>
+        /// <typeparam name="TCustomCheck">The custom check type to add.</typeparam>
+        public void AddCustomCheck<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCustomCheck>()
+            where TCustomCheck : class, ICustomCheck => customChecks.Add<TCustomCheck>();
+
+        internal void ConfigureCustomChecks(IServiceCollection services) => customChecks.Register(services);
 
         /// <summary>
         /// Defines the action that the bridge performs if a critical error occurs.
@@ -196,5 +206,6 @@ namespace NServiceBus
         Func<ICriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
 
         readonly List<BridgeTransport> transportConfigurations = [];
+        readonly CustomCheckRegistrar customChecks = new();
     }
 }

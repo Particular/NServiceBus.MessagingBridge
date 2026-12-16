@@ -5,6 +5,8 @@ namespace NServiceBus
     public class BridgeConfiguration
     {
         public BridgeConfiguration() { }
+        public void AddCustomCheck<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TCustomCheck>()
+            where TCustomCheck :  class, NServiceBus.ICustomCheck { }
         public void AddTransport(NServiceBus.BridgeTransport transportConfiguration) { }
         public void DefineCriticalErrorAction(System.Func<NServiceBus.ICriticalErrorContext, System.Threading.CancellationToken, System.Threading.Tasks.Task> onCriticalError) { }
         public void DoNotEnforceBestPractices() { }

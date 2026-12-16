@@ -44,9 +44,9 @@ public static class HostBuilderExtensions
                 .AddSingleton<IEndpointRegistry>(sp => sp.GetRequiredService<EndpointRegistry>())
                 .AddSingleton<IMessageShovel, MessageShovel>()
                 .AddHostedService<HeartbeatSenderBackgroundService>()
-                .AddHostedService<CustomChecksBackgroundService>()
-                .AddCustomChecks();
+                .AddHostedService<CustomChecksBackgroundService>();
 
+            bridgeConfiguration.ConfigureCustomChecks(serviceCollection);
             bridgeConfiguration.ConfigureTransportServices(serviceCollection);
         });
 
