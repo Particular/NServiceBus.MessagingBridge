@@ -2,33 +2,33 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Performance.TimeToBeReceived;
 using Routing;
+using ServiceControl.Plugin.Heartbeat.Messages;
 using Transport;
 
 class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? receiveAddresses)
 {
-    public Task Send(object messageToSend, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
-        CancellationToken cancellationToken = default)
-    {
-        var type = messageToSend.GetType();
-        var body = Serialize(messageToSend, type);
-        // Heartbeat messages are non-generic types, which have a full name.
-        return Send(body, type.FullName!, timeToBeReceived, dispatcher, cancellationToken);
-    }
+    public Task Send(EndpointHeartbeat message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
+        Send(Serialize(message), message, timeToBeReceived, dispatcher, cancellationToken);
 
-    static byte[] Serialize(object messageToSend, Type type) => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(messageToSend, type));
+    public Task Send(RegisterEndpointStartup message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
+        Send(Serialize(message), message, timeToBeReceived, dispatcher, cancellationToken);
 
-    Task Send(byte[] body, string messageType, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
+    static byte[] Serialize(EndpointHeartbeat message) => JsonSerializer.SerializeToUtf8Bytes(message, HeartbeatMessagesJsonContext.Default.EndpointHeartbeat);
+
+    static byte[] Serialize(RegisterEndpointStartup message) => JsonSerializer.SerializeToUtf8Bytes(message, HeartbeatMessagesJsonContext.Default.RegisterEndpointStartup);
+
+    Task Send(byte[] body, object message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
         CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>
         {
-            [Headers.EnclosedMessageTypes] = messageType,
+            // Heartbeat messages are non-generic types, which have a full name.
+            [Headers.EnclosedMessageTypes] = message.GetType().FullName!,
             [Headers.ContentType] = ContentTypes.Json,
             [Headers.MessageIntent] = sendIntent
         };
