@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Logging;
+using Microsoft.Extensions.Logging;
 
 class TimerBasedPeriodicCheck(
         ICustomCheck check,
@@ -12,10 +12,9 @@ class TimerBasedPeriodicCheck(
         ICustomCheck,
         CheckResult,
         CancellationToken,
-        Task>> resultReporters)
+        Task>> resultReporters,
+        ILogger<TimerBasedPeriodicCheck> logger)
 {
-    static readonly ILog Logger = LogManager.GetLogger<TimerBasedPeriodicCheck>();
-
     CancellationTokenSource? stopTokenSource;
 
     public void Start()
@@ -52,7 +51,7 @@ class TimerBasedPeriodicCheck(
                         }
                         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                         {
-                            Logger.Warn("Failed to send periodic check to ServiceControl.", ex);
+                            logger.LogWarning(ex, "Failed to send periodic check to ServiceControl.");
                         }
                     }
 
@@ -60,7 +59,7 @@ class TimerBasedPeriodicCheck(
                 }
                 catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                 {
-                    Logger.Error("Custom check failed but can be retried.", ex);
+                    logger.LogError(ex, "Custom check failed but can be retried.");
                 }
 
                 if (!check.Interval.HasValue)
@@ -73,18 +72,18 @@ class TimerBasedPeriodicCheck(
             catch (Exception ex) when (ex.IsCausedBy(cancellationToken))
             {
                 // private token, check is being stopped, log the exception in case the stack trace is ever needed for debugging
-                Logger.Debug("Operation canceled while stopping custom check.", ex);
+                logger.LogDebug(ex, "Operation canceled while stopping custom check.");
                 break;
             }
             catch (Exception ex)
             {
-                Logger.Error("Custom check failed and cannot be retried.", ex);
+                logger.LogError(ex, "Custom check failed and cannot be retried.");
                 break;
             }
         }
     }
 
-    static async Task<CheckResult> InvokeAndWrapFailure(ICustomCheck check, CancellationToken cancellationToken)
+    async Task<CheckResult> InvokeAndWrapFailure(ICustomCheck check, CancellationToken cancellationToken)
     {
         try
         {
@@ -92,9 +91,9 @@ class TimerBasedPeriodicCheck(
         }
         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
         {
-            var reason = $"'{check.GetType()}' implementation failed to run.";
-            Logger.Error(reason, ex);
-            return CheckResult.Failed(reason);
+            var checkType = check.GetType();
+            logger.LogError(ex, "'{CustomCheckType}' implementation failed to run.", checkType);
+            return CheckResult.Failed($"'{checkType}' implementation failed to run.");
         }
     }
 }

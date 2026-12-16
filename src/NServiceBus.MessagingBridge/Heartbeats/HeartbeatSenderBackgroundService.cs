@@ -8,10 +8,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hosting;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Raw;
 using Transport;
 
-class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBridgeConfiguration, IServiceProvider serviceProvider) : BackgroundService
+class HeartbeatSenderBackgroundService(
+    FinalizedBridgeConfiguration finalizedBridgeConfiguration,
+    IServiceProvider serviceProvider,
+    ILogger<HeartbeatSender> heartbeatSenderLogger) : BackgroundService
 {
     public override async Task StopAsync(CancellationToken cancellationToken = default)
     {
@@ -96,7 +100,8 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
             serviceControlBackEnd,
             $"MessagingBridge.{bridgeTransportConfiguration.Name}",
             bridgeTransportConfiguration.Heartbeats.Frequency,
-            bridgeTransportConfiguration.Heartbeats.TimeToLive);
+            bridgeTransportConfiguration.Heartbeats.TimeToLive,
+            heartbeatSenderLogger);
 
         return heartBeatSender;
     }

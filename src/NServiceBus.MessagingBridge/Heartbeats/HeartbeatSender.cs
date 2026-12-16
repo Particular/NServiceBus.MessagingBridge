@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Hosting;
-using Logging;
+using Microsoft.Extensions.Logging;
 using ServiceControl.Plugin.Heartbeat.Messages;
 using Transport;
 
@@ -14,11 +14,12 @@ class HeartbeatSender(
     HeartbeatServiceControlBackend backend,
     string endpointName,
     TimeSpan interval,
-    TimeSpan timeToLive) : IDisposable
+    TimeSpan timeToLive,
+    ILogger<HeartbeatSender> logger) : IDisposable
 {
     async Task SendHeartbeatsAndSwallowExceptions(CancellationToken cancellationToken)
     {
-        Logger.Debug($"Start sending heartbeats every {interval}");
+        logger.LogDebug("Start sending heartbeats every {Interval}", interval);
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -39,12 +40,12 @@ class HeartbeatSender(
             catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
                 // private token, sender is being stopped, log the exception in case the stack trace is ever needed for debugging
-                Logger.Debug("Operation canceled while stopping heartbeat sending.", ex);
+                logger.LogDebug(ex, "Operation canceled while stopping heartbeat sending.");
                 break;
             }
             catch (Exception ex)
             {
-                Logger.Warn("Unable to send heartbeat to ServiceControl.", ex);
+                logger.LogWarning(ex, "Unable to send heartbeat to ServiceControl.");
             }
         }
     }
@@ -53,7 +54,7 @@ class HeartbeatSender(
     {
         try
         {
-            Logger.Debug($"Send endpoint startup message");
+            logger.LogDebug("Send endpoint startup message");
 
             await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
 
@@ -72,19 +73,19 @@ class HeartbeatSender(
         catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
         {
             // private token, check is being stopped, log the exception in case the stack trace is ever needed for debugging
-            Logger.Debug("Operation canceled while stopping heartbeat sending.", ex);
+            logger.LogDebug(ex, "Operation canceled while stopping heartbeat sending.");
             return;
         }
         catch (Exception ex)
         {
             if (retry)
             {
-                Logger.Warn($"Unable to register endpoint startup with ServiceControl. Going to reattempt registration after {registrationRetryInterval}.", ex);
+                logger.LogWarning(ex, "Unable to register endpoint startup with ServiceControl. Going to reattempt registration after {RetryInterval}.", registrationRetryInterval);
                 await SendEndpointStartupMessageAndSwallowExceptions(startupTime, registrationRetryInterval, false, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                Logger.Warn("Unable to register endpoint startup with ServiceControl.", ex);
+                logger.LogWarning(ex, "Unable to register endpoint startup with ServiceControl.");
             }
         }
     }
@@ -112,5 +113,4 @@ class HeartbeatSender(
     CancellationTokenSource? stoppingCancelationTokenSource;
 
     static readonly TimeSpan registrationRetryInterval = TimeSpan.FromMinutes(1);
-    static readonly ILog Logger = LogManager.GetLogger<HeartbeatSender>();
 }

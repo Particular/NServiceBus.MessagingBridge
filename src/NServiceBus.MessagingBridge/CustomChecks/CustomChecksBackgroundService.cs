@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hosting;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Raw;
 using ServiceControl.Plugin.CustomChecks.Messages;
 using Transport;
@@ -16,10 +17,12 @@ class CustomChecksBackgroundService : BackgroundService
     public CustomChecksBackgroundService(
         FinalizedBridgeConfiguration bridgeConfiguration,
         IEnumerable<ICustomCheck> customChecks,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        ILogger<TimerBasedPeriodicCheck> periodicCheckLogger)
     {
         this.bridgeConfiguration = bridgeConfiguration;
         this.serviceProvider = serviceProvider;
+        this.periodicCheckLogger = periodicCheckLogger;
         this.customChecks = customChecks.ToList();
     }
 
@@ -91,7 +94,8 @@ class CustomChecksBackgroundService : BackgroundService
         {
             var timerBasedPeriodicCheck = new TimerBasedPeriodicCheck(
                 customCheck,
-                resultReporters);
+                resultReporters,
+                periodicCheckLogger);
 
             timerBasedPeriodicCheck.Start();
 
@@ -139,6 +143,7 @@ class CustomChecksBackgroundService : BackgroundService
 
     FinalizedBridgeConfiguration bridgeConfiguration;
     IServiceProvider serviceProvider;
+    ILogger<TimerBasedPeriodicCheck> periodicCheckLogger;
     List<ICustomCheck> customChecks;
     List<TimerBasedPeriodicCheck> timerPeriodicChecks = null!;
 }
