@@ -31,7 +31,7 @@ class CustomCheckServiceControlBackend(
         {
             [Headers.EnclosedMessageTypes] = messageType,
             [Headers.ContentType] = ContentTypes.Json,
-            [Headers.MessageIntent] = "Send"
+            [Headers.MessageIntent] = nameof(MessageIntent.Send)
         };
 
         var outgoingMessage = new OutgoingMessage(Guid.NewGuid().ToString(), headers, body);

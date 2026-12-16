@@ -37,7 +37,7 @@ class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? 
         {
             [Headers.EnclosedMessageTypes] = messageType,
             [Headers.ContentType] = ContentTypes.Json,
-            [Headers.MessageIntent] = sendIntent
+            [Headers.MessageIntent] = SendIntent
         };
 
         if (receiveAddresses != null)
@@ -54,5 +54,5 @@ class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? 
         return dispatcher.Dispatch(new TransportOperations(operation), new TransportTransaction(), cancellationToken);
     }
 
-    readonly string sendIntent = MessageIntent.Send.ToString();
+    const string SendIntent = nameof(MessageIntent.Send);
 }
