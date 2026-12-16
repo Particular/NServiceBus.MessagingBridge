@@ -1,0 +1,151 @@
+The following nullable warnings are present in NServiceBus.MessagingBridge.
+Changes that make this list longer should not be approved.
+-----
+
+src/NServiceBus.MessagingBridge/AddressMap.cs
+  CS8601: Possible null reference assignment.
+
+src/NServiceBus.MessagingBridge/Configuration/BridgeConfiguration.cs
+  CS8618: Non-nullable field 'criticalErrorAction' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+
+src/NServiceBus.MessagingBridge/Configuration/BridgeEndpoint.cs
+  CS8604: Possible null reference argument for parameter 'eventTypeAssemblyQualifiedName' in 'void BridgeEndpoint.RegisterPublisher(string eventTypeAssemblyQualifiedName, string publisher)'.
+  CS8618: Non-nullable property 'QueueAddress' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/Configuration/CustomChecksConfiguration.cs
+  CS8618: Non-nullable property 'CustomCheckTypes' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'ServiceControlQueue' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/Configuration/FinalizedBridgeConfiguration.cs
+  CS8625: Cannot convert null literal to non-nullable reference type.
+
+src/NServiceBus.MessagingBridge/Configuration/HeartbeatConfiguration.cs
+  CS8618: Non-nullable property 'ServiceControlQueue' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/CustomChecks/CheckResult.cs
+  CS8618: Non-nullable property 'FailureReason' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/CustomChecks/CustomCheckServiceControlBackend.cs
+  CS8603: Possible null reference return.
+  CS8604: Possible null reference argument for parameter 'messageType' in 'Task CustomCheckServiceControlBackend.Send(byte[] body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)'.
+
+src/NServiceBus.MessagingBridge/CustomChecks/CustomChecksBackgroundService.cs
+  CS8618: Non-nullable field 'timerPeriodicChecks' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8625: Cannot convert null literal to non-nullable reference type.
+
+src/NServiceBus.MessagingBridge/CustomChecks/Messages/ReportCustomCheckResult.cs
+  CS8618: Non-nullable property 'Category' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'CustomCheckId' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'EndpointName' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'FailureReason' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'Host' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/CustomChecks/TimerBasedPeriodCheck.cs
+  CS8618: Non-nullable field 'stopTokenSource' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+
+src/NServiceBus.MessagingBridge/EndpointRegistry.cs
+  CS8618: Non-nullable field 'Endpoint' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8618: Non-nullable field 'RawEndpoint' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8618: Non-nullable property 'AddressMap' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8625: Cannot convert null literal to non-nullable reference type.
+
+src/NServiceBus.MessagingBridge/Heartbeats/HeartbeatSender.cs
+  CS8618: Non-nullable field 'stoppingCancelationTokenSource' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+
+src/NServiceBus.MessagingBridge/Heartbeats/HeartbeatSenderBackgroundService.cs
+  CS8625: Cannot convert null literal to non-nullable reference type.
+
+src/NServiceBus.MessagingBridge/Heartbeats/HeartbeatServiceControlBackend.cs
+  CS8604: Possible null reference argument for parameter 'messageType' in 'Task HeartbeatServiceControlBackend.Send(byte[] body, string messageType, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken)'.
+
+src/NServiceBus.MessagingBridge/Heartbeats/Messages/EndpointHeartbeat.cs
+  CS8618: Non-nullable property 'EndpointName' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'Host' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/Heartbeats/Messages/RegisterEndpointStartup.cs
+  CS8618: Non-nullable property 'Endpoint' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'Host' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'HostDisplayName' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'HostProperties' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/Hosting/BridgeHostedService.cs
+  CS8618: Non-nullable field 'runningBridge' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+
+src/NServiceBus.MessagingBridge/Hosting/Logging/DeferredLogger.cs
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void DeferredLogger.DebugFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.DebugFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void DeferredLogger.ErrorFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.ErrorFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void DeferredLogger.FatalFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.FatalFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void DeferredLogger.InfoFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.InfoFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void DeferredLogger.WarnFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.WarnFormat(string format, params object?[] args)'.
+  CS8618: Non-nullable field 'logger' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void DeferredLogger.Debug(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Debug(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void DeferredLogger.Error(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Error(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void DeferredLogger.Fatal(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void DeferredLogger.Info(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Info(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void DeferredLogger.Warn(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Warn(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Debug(string message)' doesn't match implicitly implemented member 'void ILog.Debug(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Debug(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Debug(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Error(string message)' doesn't match implicitly implemented member 'void ILog.Error(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Error(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Error(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Fatal(string message)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Fatal(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Info(string message)' doesn't match implicitly implemented member 'void ILog.Info(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Info(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Info(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Warn(string message)' doesn't match implicitly implemented member 'void ILog.Warn(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void DeferredLogger.Warn(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Warn(string? message, Exception? exception)' (possibly because of nullability attributes).
+
+src/NServiceBus.MessagingBridge/Hosting/Logging/DeferredLoggerFactory.cs
+  CS8604: Possible null reference argument for parameter 'name' in 'ILog DeferredLoggerFactory.GetLogger(string name)'.
+
+src/NServiceBus.MessagingBridge/Hosting/Logging/Logger.cs
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void Logger.DebugFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.DebugFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void Logger.ErrorFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.ErrorFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void Logger.FatalFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.FatalFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void Logger.InfoFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.InfoFormat(string format, params object?[] args)'.
+  CS8614: Nullability of reference types in type of parameter 'args' of 'void Logger.WarnFormat(string format, params object[] args)' doesn't match implicitly implemented member 'void ILog.WarnFormat(string format, params object?[] args)'.
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void Logger.Debug(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Debug(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void Logger.Error(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Error(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void Logger.Fatal(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void Logger.Info(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Info(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'exception' of 'void Logger.Warn(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Warn(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Debug(string message)' doesn't match implicitly implemented member 'void ILog.Debug(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Debug(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Debug(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Error(string message)' doesn't match implicitly implemented member 'void ILog.Error(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Error(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Error(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Fatal(string message)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Fatal(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Fatal(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Info(string message)' doesn't match implicitly implemented member 'void ILog.Info(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Info(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Info(string? message, Exception? exception)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Warn(string message)' doesn't match implicitly implemented member 'void ILog.Warn(string? message)' (possibly because of nullability attributes).
+  CS8767: Nullability of reference types in type of parameter 'message' of 'void Logger.Warn(string message, Exception exception)' doesn't match implicitly implemented member 'void ILog.Warn(string? message, Exception? exception)' (possibly because of nullability attributes).
+
+src/NServiceBus.MessagingBridge/Hosting/Logging/LoggerFactory.cs
+  CS8604: Possible null reference argument for parameter 'categoryName' in 'ILogger ILoggerFactory.CreateLogger(string categoryName)'.
+
+src/NServiceBus.MessagingBridge/MessageShovel.cs
+  CS8600: Converting null literal or possible null value to non-nullable type.
+
+src/NServiceBus.MessagingBridge/RawEndpoints/ExceptionHeaderHelper.cs
+  CS8601: Possible null reference assignment.
+
+src/NServiceBus.MessagingBridge/RawEndpoints/RawCriticalError.cs
+  CS8618: Non-nullable field 'endpoint' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8618: Non-nullable property 'Exception' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'Message' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/RawEndpoints/RawEndpointConfiguration.cs
+  CS8625: Cannot convert null literal to non-nullable reference type.
+
+src/NServiceBus.MessagingBridge/RawEndpoints/StartableRawEndpoint.cs
+  CS8600: Converting null literal or possible null value to non-nullable type.
+  CS8601: Possible null reference assignment.
+  CS8604: Possible null reference argument for parameter 'receiver' in 'RunningRawEndpointInstance.RunningRawEndpointInstance(string endpointName, RawTransportReceiver receiver, TransportInfrastructure transportInfrastructure)'.
+  CS8618: Non-nullable field 'messagePump' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable.
+  CS8618: Non-nullable property 'SubscriptionManager' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+  CS8618: Non-nullable property 'TransportAddress' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the property as nullable.
+
+src/NServiceBus.MessagingBridge/RuntimeTypeGenerator.cs
+  CS8600: Converting null literal or possible null value to non-nullable type.
+
+src/NServiceBus.MessagingBridge/StringExtensions.cs
+  CS8603: Possible null reference return.
