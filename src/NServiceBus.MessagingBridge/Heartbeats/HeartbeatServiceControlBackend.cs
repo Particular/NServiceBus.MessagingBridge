@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Performance.TimeToBeReceived;
@@ -13,22 +14,28 @@ using Transport;
 class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? receiveAddresses)
 {
     public Task Send(EndpointHeartbeat message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
-        Send(Serialize(message), message, timeToBeReceived, dispatcher, cancellationToken);
+        Send(message, HeartbeatMessagesJsonContext.Default.EndpointHeartbeat, timeToBeReceived, dispatcher, cancellationToken);
 
     public Task Send(RegisterEndpointStartup message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
-        Send(Serialize(message), message, timeToBeReceived, dispatcher, cancellationToken);
+        Send(message, HeartbeatMessagesJsonContext.Default.RegisterEndpointStartup, timeToBeReceived, dispatcher, cancellationToken);
 
-    static byte[] Serialize(EndpointHeartbeat message) => JsonSerializer.SerializeToUtf8Bytes(message, HeartbeatMessagesJsonContext.Default.EndpointHeartbeat);
+    async Task Send<TMessage>(TMessage message, JsonTypeInfo<TMessage> typeInfo, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
+        CancellationToken cancellationToken)
+    {
+        using var bufferWriter = new ArrayPoolBufferWriter<byte>();
+        var writer = new Utf8JsonWriter(bufferWriter);
+        await using var _ = writer.ConfigureAwait(false);
+        JsonSerializer.Serialize(writer, message, typeInfo);
+        // Heartbeat messages are non-generic types, which have a full name.
+        await Send(bufferWriter.WrittenMemory, typeof(TMessage).FullName!, timeToBeReceived, dispatcher, cancellationToken).ConfigureAwait(false);
+    }
 
-    static byte[] Serialize(RegisterEndpointStartup message) => JsonSerializer.SerializeToUtf8Bytes(message, HeartbeatMessagesJsonContext.Default.RegisterEndpointStartup);
-
-    Task Send(byte[] body, object message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
+    Task Send(ReadOnlyMemory<byte> body, string messageType, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
         CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>
         {
-            // Heartbeat messages are non-generic types, which have a full name.
-            [Headers.EnclosedMessageTypes] = message.GetType().FullName!,
+            [Headers.EnclosedMessageTypes] = messageType,
             [Headers.ContentType] = ContentTypes.Json,
             [Headers.MessageIntent] = sendIntent
         };
