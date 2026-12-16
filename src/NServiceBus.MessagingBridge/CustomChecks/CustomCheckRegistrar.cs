@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Hosting.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,7 +18,6 @@ sealed class CustomCheckRegistrar
         }
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Assembly scanning does not run when dynamic code is not supported.")]
     public void Register(IServiceCollection services)
     {
         foreach (var registration in registrations)
@@ -27,7 +25,7 @@ sealed class CustomCheckRegistrar
             registration(services);
         }
 
-        if (RuntimeFeature.IsDynamicCodeSupported)
+        if (AppContextSwitches.IsCustomCheckScanningEnabled)
         {
             RegisterScannedTypes(services);
         }

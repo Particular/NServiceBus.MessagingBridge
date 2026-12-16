@@ -36,6 +36,9 @@ public partial class TrimmedEndpointTests
             var bridgeTrimWarnings = FindWarnings(publishResult.Output, BridgeDirectory, "IL2026", "IL2057");
             Assert.That(bridgeTrimWarnings, Is.Empty, "Trim warnings were emitted for the bridge sources.");
 
+            var runtimeConfig = await File.ReadAllTextAsync(Path.Combine(publishOutput, "TrimmedEndpoint.runtimeconfig.json"), cancellationToken);
+            Assert.That(runtimeConfig, Does.Contain("\"NServiceBus.MessagingBridge.EnableCustomCheckScanning\": false"), "Custom check scanning must be disabled in trimmed applications.");
+
             var runResult = await RunProcess(SampleExecutable(publishOutput), [], cancellationToken);
 
             AssertSampleSucceeded(runResult, "Trimmed bridge failed");

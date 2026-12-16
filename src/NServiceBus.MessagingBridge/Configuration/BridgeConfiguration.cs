@@ -44,7 +44,7 @@ namespace NServiceBus
         }
 
         /// <summary>
-        /// Registers a custom check. Trimmed and NativeAOT applications must register their custom checks with this method because assembly scanning cannot reliably discover them.
+        /// Registers a custom check. Trimmed and NativeAOT applications must register their custom checks with this method because they do not scan assemblies for custom checks.
         /// </summary>
         /// <typeparam name="TCustomCheck">The custom check type to add.</typeparam>
         public void AddCustomCheck<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCustomCheck>()

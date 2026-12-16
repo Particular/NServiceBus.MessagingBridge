@@ -24,6 +24,9 @@
     <PackageReference Include="NServiceBus" Version="10.3.0-alpha.8" />
   </ItemGroup>
 
+  <!-- A project reference does not import the package's build files. -->
+  <Import Project="..\NServiceBus.MessagingBridge\NServiceBus.MessagingBridge.targets" />
+
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="NServiceBus.Core.Hosting.UseV2DeterministicGuid" Value="true" />
   </ItemGroup>
