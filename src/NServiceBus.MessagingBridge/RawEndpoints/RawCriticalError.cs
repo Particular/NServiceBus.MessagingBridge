@@ -8,7 +8,7 @@ namespace NServiceBus.Raw
 
     class RawCriticalError : CriticalError
     {
-        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task> onCriticalErrorAction)
+        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task>? onCriticalErrorAction)
             : base(onCriticalErrorAction) =>
             criticalErrorAction = onCriticalErrorAction;
 
@@ -46,10 +46,12 @@ namespace NServiceBus.Raw
               {
                   var context = new CriticalErrorContext(async (_) =>
                   {
-                      var stoppable = await endpoint.StopReceiving(cancellationToken).ConfigureAwait(false);
+                      // RaiseForEndpoint runs only after SetEndpoint assigned the endpoint.
+                      var stoppable = await endpoint!.StopReceiving(cancellationToken).ConfigureAwait(false);
                       await stoppable.Stop(cancellationToken).ConfigureAwait(false);
                   }, errorMessage, exception);
-                  return criticalErrorAction(context, cancellationToken);
+                  // Only StartableRawEndpoint calls SetEndpoint, and RawEndpointConfiguration always provides its action.
+                  return criticalErrorAction!(context, cancellationToken);
               }, cancellationToken);
         }
 
@@ -66,16 +68,16 @@ namespace NServiceBus.Raw
             }
         }
 
-        IReceivingRawEndpoint endpoint;
+        IReceivingRawEndpoint? endpoint;
 
-        readonly Func<CriticalErrorContext, CancellationToken, Task> criticalErrorAction;
+        readonly Func<CriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
         readonly List<LatentCritical> criticalErrors = [];
         readonly object endpointCriticalLock = new object();
 
         class LatentCritical
         {
-            public string Message { get; set; }
-            public Exception Exception { get; set; }
+            public required string Message { get; init; }
+            public required Exception Exception { get; init; }
         }
     }
 }

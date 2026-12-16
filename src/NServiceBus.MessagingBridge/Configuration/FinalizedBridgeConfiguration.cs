@@ -10,7 +10,7 @@ class FinalizedBridgeConfiguration
     public FinalizedBridgeConfiguration(
         IReadOnlyCollection<BridgeTransport> transportConfigurations,
         bool translateReplyToAddressForFailedMessages,
-        Func<ICriticalErrorContext, CancellationToken, Task> criticalErrorAction = null)
+        Func<ICriticalErrorContext, CancellationToken, Task>? criticalErrorAction = null)
     {
         TransportConfigurations = transportConfigurations;
         TranslateReplyToAddressForFailedMessages = translateReplyToAddressForFailedMessages;
@@ -19,5 +19,5 @@ class FinalizedBridgeConfiguration
 
     public IReadOnlyCollection<BridgeTransport> TransportConfigurations { get; }
     public bool TranslateReplyToAddressForFailedMessages { get; }
-    public Func<ICriticalErrorContext, CancellationToken, Task> CriticalErrorAction { get; }
+    public Func<ICriticalErrorContext, CancellationToken, Task>? CriticalErrorAction { get; }
 }

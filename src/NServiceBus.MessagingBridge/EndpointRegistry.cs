@@ -100,7 +100,7 @@ class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<Starta
         throw new Exception($"No target endpoint dispatcher could be found for endpoint: {sourceEndpointName}. Ensure names have correct casing as mappings are case-sensitive. Nearest configured match: {nearestMatch}");
     }
 
-    public IAddressMap AddressMap { get; private set; }
+    public IAddressMap AddressMap { get; private set; } = null!;
 
     public string GetEndpointAddress(string endpointName)
     {
@@ -120,7 +120,7 @@ class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<Starta
 
     public class ProxyRegistration
     {
-        public BridgeEndpoint Endpoint;
-        public IStartableRawEndpoint RawEndpoint;
+        public BridgeEndpoint? Endpoint;
+        public required IStartableRawEndpoint RawEndpoint;
     }
 }

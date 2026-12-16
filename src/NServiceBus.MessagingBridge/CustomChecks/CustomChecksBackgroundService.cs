@@ -140,5 +140,5 @@ class CustomChecksBackgroundService : BackgroundService
     FinalizedBridgeConfiguration bridgeConfiguration;
     IServiceProvider serviceProvider;
     List<ICustomCheck> customChecks;
-    List<TimerBasedPeriodicCheck> timerPeriodicChecks;
+    List<TimerBasedPeriodicCheck> timerPeriodicChecks = null!;
 }

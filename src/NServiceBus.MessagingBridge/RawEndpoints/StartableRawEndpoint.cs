@@ -31,16 +31,13 @@ namespace NServiceBus.Raw
 
             startHasBeenCalled = true;
 
-            RawTransportReceiver receiver = null;
+            RawTransportReceiver? receiver = null;
 
             if (!rawEndpointConfiguration.SendOnly)
             {
                 receiver = BuildMainReceiver();
 
-                if (receiver != null)
-                {
-                    await receiver.Init(cancellationToken).ConfigureAwait(false);
-                }
+                await receiver.Init(cancellationToken).ConfigureAwait(false);
             }
 
             var runningInstance = new RunningRawEndpointInstance(EndpointName, receiver, transportInfrastructure);
@@ -69,9 +66,9 @@ namespace NServiceBus.Raw
             }
         }
 
-        public ISubscriptionManager SubscriptionManager { get; }
+        public ISubscriptionManager? SubscriptionManager { get; }
 
-        public string TransportAddress { get; }
+        public string? TransportAddress { get; }
         public string EndpointName => rawEndpointConfiguration.EndpointName;
 
         public Task Dispatch(TransportOperations outgoingMessages, TransportTransaction transaction, CancellationToken cancellationToken = default) => dispatcher.Dispatch(outgoingMessages, transaction, cancellationToken);
@@ -85,10 +82,11 @@ namespace NServiceBus.Raw
             // the transport seam assumes the error queue address to be a native address so we need to translate
             var errorQueue = transportInfrastructure.ToTransportAddress(new QueueAddress(rawEndpointConfiguration.PoisonMessageQueue));
 
+            // Start builds the receiver only for an endpoint that is not send-only, which has a message pump and an OnMessage callback.
             var receiver = new RawTransportReceiver(
-                messagePump,
+                messagePump!,
                 dispatcher,
-                rawEndpointConfiguration.OnMessage,
+                rawEndpointConfiguration.OnMessage!,
                 rawEndpointConfiguration.PushRuntimeSettings,
                 new RawEndpointErrorHandlingPolicy(endpointName, errorQueue, dispatcher, rawEndpointConfiguration.ErrorHandlingPolicy));
             return receiver;
@@ -98,7 +96,7 @@ namespace NServiceBus.Raw
         readonly RawEndpointConfiguration rawEndpointConfiguration;
         readonly TransportInfrastructure transportInfrastructure;
         readonly RawCriticalError criticalError;
-        readonly IMessageReceiver messagePump;
+        readonly IMessageReceiver? messagePump;
         readonly IMessageDispatcher dispatcher;
     }
 }

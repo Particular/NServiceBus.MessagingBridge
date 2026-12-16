@@ -58,7 +58,8 @@
                 fullyQualifiedAssemblyTypeName = fullyQualifiedAssemblyTypeName.Substring(0, fullyQualifiedAssemblyTypeName.Length - NeutralSuffix.Length);
             }
 
-            RegisterPublisher(fullyQualifiedAssemblyTypeName, publisher);
+            // The overload rejects the null name of a generic type parameter with an ArgumentNullException.
+            RegisterPublisher(fullyQualifiedAssemblyTypeName!, publisher);
         }
 
         /// <summary>
@@ -85,7 +86,7 @@
 
         internal string Name { get; private set; }
 
-        internal string QueueAddress { get; private set; }
+        internal string? QueueAddress { get; private set; }
 
         internal IList<Subscription> Subscriptions { get; } = [];
 

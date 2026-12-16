@@ -193,7 +193,7 @@ namespace NServiceBus
         bool runInReceiveOnlyTransactionMode;
         bool allowMultiplePublishersSameEvent;
         bool translateReplyToAddressForFailedMessages = true;
-        Func<ICriticalErrorContext, CancellationToken, Task> criticalErrorAction;
+        Func<ICriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
 
         readonly List<BridgeTransport> transportConfigurations = [];
     }

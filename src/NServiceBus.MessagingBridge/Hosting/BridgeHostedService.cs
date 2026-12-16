@@ -21,5 +21,5 @@ class BridgeHostedService(
 
     public Task StopAsync(CancellationToken cancellationToken = default) => runningBridge?.Stop(cancellationToken) ?? Task.CompletedTask;
 
-    IStoppableBridge runningBridge;
+    IStoppableBridge? runningBridge;
 }

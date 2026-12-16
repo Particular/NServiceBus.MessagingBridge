@@ -10,7 +10,7 @@ namespace NServiceBus.Raw
     {
         public RunningRawEndpointInstance(
             string endpointName,
-            RawTransportReceiver receiver,
+            RawTransportReceiver? receiver,
             TransportInfrastructure transportInfrastructure)
         {
             this.receiver = receiver;
@@ -33,9 +33,10 @@ namespace NServiceBus.Raw
             return new StoppableRawEndpoint(transportInfrastructure);
         }
 
-        public string TransportAddress => receiver.Receiver.ReceiveAddress;
+        // TransportAddress and SubscriptionManager throw for a send-only instance, which has no receiver.
+        public string TransportAddress => receiver!.Receiver.ReceiveAddress;
         public string EndpointName { get; }
-        public ISubscriptionManager SubscriptionManager => receiver.Receiver.Subscriptions;
+        public ISubscriptionManager? SubscriptionManager => receiver!.Receiver.Subscriptions;
 
         public IReadOnlySettings Settings => throw new System.NotImplementedException();
 
@@ -46,7 +47,7 @@ namespace NServiceBus.Raw
         }
 
         readonly TransportInfrastructure transportInfrastructure;
-        readonly RawTransportReceiver receiver;
+        readonly RawTransportReceiver? receiver;
 
         static readonly ILog Log = LogManager.GetLogger<RunningRawEndpointInstance>();
     }

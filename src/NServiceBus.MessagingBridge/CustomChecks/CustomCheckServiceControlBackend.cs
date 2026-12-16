@@ -16,7 +16,8 @@ class CustomCheckServiceControlBackend(
     public Task Send(object messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
     {
         var body = Serialize(messageToSend);
-        return Send(body, messageToSend.GetType().FullName, timeToLive, cancellationToken);
+        // Custom check messages are non-generic types, which have a full name.
+        return Send(body, messageToSend.GetType().FullName!, timeToLive, cancellationToken);
     }
 
     static byte[] Serialize(object messageToSend) => JsonSerializer.SerializeToUtf8Bytes(messageToSend);
@@ -41,7 +42,7 @@ class CustomCheckServiceControlBackend(
 
         var operation =
             new TransportOperation(outgoingMessage, new UnicastAddressTag(destinationQueue), dispatchProperties);
-        return messageSender?.Dispatch(new TransportOperations(operation), new TransportTransaction(),
+        return messageSender.Dispatch(new TransportOperations(operation), new TransportTransaction(),
             cancellationToken);
     }
 

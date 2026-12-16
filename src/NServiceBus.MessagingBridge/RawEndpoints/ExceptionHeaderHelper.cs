@@ -19,16 +19,17 @@
 
         public static void SetExceptionHeaders(Dictionary<string, string> headers, Exception e)
         {
-            headers[ExceptionInfoExceptionType] = e.GetType().FullName;
+            // Header values can be null, which the size calculation below tolerates.
+            headers[ExceptionInfoExceptionType] = e.GetType().FullName!;
 
             if (e.InnerException != null)
             {
-                headers[ExceptionInfoInnerExceptionType] = e.InnerException.GetType().FullName;
+                headers[ExceptionInfoInnerExceptionType] = e.InnerException.GetType().FullName!;
             }
 
-            headers[ExceptionInfoHelpLink] = e.HelpLink;
+            headers[ExceptionInfoHelpLink] = e.HelpLink!;
             headers[ExceptionInfoMessage] = e.GetMessage();
-            headers[ExceptionInfoSource] = e.Source;
+            headers[ExceptionInfoSource] = e.Source!;
             headers[ExceptionInfoStackTrace] = e.ToString();
             headers[TimeOfFailure] = DateTimeOffsetHelper.ToWireFormattedString(DateTimeOffset.UtcNow);
 
@@ -47,7 +48,7 @@
                 var value = entry.Value.ToString();
                 var headerKey = ExceptionInfoDataPrefix + entry.Key;
 
-                headers[headerKey] = value;
+                headers[headerKey] = value!;
             }
 
             var totalHeaderSize = headers.Sum(x => x.Key.Length + x.Value?.Length);

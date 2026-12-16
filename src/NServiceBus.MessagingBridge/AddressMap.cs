@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using NServiceBus;
 using NServiceBus.Raw;
@@ -38,11 +39,11 @@ class AddressMap(IReadOnlyDictionary<string, IStartableRawEndpoint> dispatchers)
         }
     }
 
-    string DetermineTransportAddress(string transportToMap, string endpointTransport, string overriddenQueueAddress, QueueAddress queueAddress) => transportToMap == endpointTransport
+    string DetermineTransportAddress(string transportToMap, string endpointTransport, string? overriddenQueueAddress, QueueAddress queueAddress) => transportToMap == endpointTransport
         ? overriddenQueueAddress ?? dispatchers[transportToMap].ToTransportAddress(queueAddress)
         : dispatchers[transportToMap].ToTransportAddress(queueAddress);
 
-    public bool TryTranslate(string targetTransport, string address, out string bestMatch)
+    public bool TryTranslate(string targetTransport, string address, [NotNullWhen(true)] out string? bestMatch)
     {
         var transportAddressMappings = addressMap[targetTransport];
 

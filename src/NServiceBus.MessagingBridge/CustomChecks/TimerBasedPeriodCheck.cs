@@ -16,7 +16,7 @@ class TimerBasedPeriodicCheck(
 {
     static readonly ILog Logger = LogManager.GetLogger<TimerBasedPeriodicCheck>();
 
-    CancellationTokenSource stopTokenSource;
+    CancellationTokenSource? stopTokenSource;
 
     public void Start()
     {
@@ -48,12 +48,7 @@ class TimerBasedPeriodicCheck(
                     {
                         try
                         {
-                            var messageTask = messageDispatcher?.Invoke(check, result, cancellationToken);
-
-                            if (messageTask is not null)
-                            {
-                                sendMessageTasks.Add(messageTask);
-                            }
+                            sendMessageTasks.Add(messageDispatcher(check, result, cancellationToken));
                         }
                         catch (Exception ex) when (!ex.IsCausedBy(cancellationToken))
                         {

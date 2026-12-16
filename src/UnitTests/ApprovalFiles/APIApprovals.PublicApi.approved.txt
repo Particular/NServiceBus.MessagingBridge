@@ -36,7 +36,7 @@ namespace NServiceBus
     {
         public static NServiceBus.CheckResult Pass;
         public CheckResult() { }
-        public string FailureReason { get; set; }
+        public string? FailureReason { get; set; }
         public bool HasFailed { get; set; }
         public static NServiceBus.CheckResult Failed(string reason) { }
         public static System.Threading.Tasks.Task<NServiceBus.CheckResult> op_Implicit(NServiceBus.CheckResult result) { }

@@ -18,7 +18,7 @@ class RuntimeTypeGenerator
         var nameAndNamespace = parts[0];
         var assembly = parts.Length > 1 ? parts[1] : unknownAssemblyName;
 
-        ModuleBuilder moduleBuilder;
+        ModuleBuilder? moduleBuilder;
         lock (assemblies)
         {
             if (!assemblies.TryGetValue(assembly, out moduleBuilder))
@@ -31,7 +31,7 @@ class RuntimeTypeGenerator
             }
         }
 
-        Type result;
+        Type? result;
         lock (types)
         {
             if (!types.TryGetValue(messageType, out result))

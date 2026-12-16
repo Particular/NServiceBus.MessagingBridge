@@ -107,9 +107,9 @@ class HeartbeatSender(
         return Task.CompletedTask;
     }
 
-    public void Dispose() => stoppingCancelationTokenSource.Cancel();
+    public void Dispose() => stoppingCancelationTokenSource!.Cancel();
 
-    CancellationTokenSource stoppingCancelationTokenSource;
+    CancellationTokenSource? stoppingCancelationTokenSource;
 
     static readonly TimeSpan registrationRetryInterval = TimeSpan.FromMinutes(1);
     static readonly ILog Logger = LogManager.GetLogger<HeartbeatSender>();

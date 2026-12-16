@@ -10,14 +10,15 @@ using Performance.TimeToBeReceived;
 using Routing;
 using Transport;
 
-class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses receiveAddresses)
+class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? receiveAddresses)
 {
     public Task Send(object messageToSend, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
         CancellationToken cancellationToken = default)
     {
         var type = messageToSend.GetType();
         var body = Serialize(messageToSend, type);
-        return Send(body, type.FullName, timeToBeReceived, dispatcher, cancellationToken);
+        // Heartbeat messages are non-generic types, which have a full name.
+        return Send(body, type.FullName!, timeToBeReceived, dispatcher, cancellationToken);
     }
 
     static byte[] Serialize(object messageToSend, Type type) => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(messageToSend, type));

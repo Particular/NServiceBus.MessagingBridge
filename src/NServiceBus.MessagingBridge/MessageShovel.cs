@@ -13,7 +13,7 @@ sealed class MessageShovel(
 {
     public async Task TransferMessage(TransferContext transferContext, CancellationToken cancellationToken = default)
     {
-        TargetEndpointDispatcher targetEndpointDispatcher = null;
+        TargetEndpointDispatcher? targetEndpointDispatcher = null;
         try
         {
             targetEndpointDispatcher = targetEndpointRegistry.GetTargetEndpointDispatcher(transferContext.SourceEndpointName);
@@ -110,7 +110,7 @@ sealed class MessageShovel(
             return;
         }
 
-        if (targetEndpointRegistry.AddressMap.TryTranslate(targetTransport, address, out string bestMatch))
+        if (targetEndpointRegistry.AddressMap.TryTranslate(targetTransport, address, out string? bestMatch))
         {
             messageToSend.Headers[addressHeaderKey] = bestMatch;
         }

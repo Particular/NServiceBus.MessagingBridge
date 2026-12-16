@@ -82,7 +82,8 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
     {
         //receiveAddress is null because the heartbeat endpoint is send only
         var serviceControlBackEnd = new HeartbeatServiceControlBackend(
-            bridgeTransportConfiguration.Heartbeats.ServiceControlQueue,
+            // ExecuteAsync configures a sender only for a transport with a ServiceControl queue.
+            bridgeTransportConfiguration.Heartbeats.ServiceControlQueue!,
             receiveAddresses: null);
 
         var sendOnlyMessageDispatcher =
