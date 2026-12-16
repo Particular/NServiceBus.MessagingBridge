@@ -9,7 +9,7 @@ static class TransportServices
 {
     public static void AddTransportServices(this IServiceCollection services, BridgeTransport transportConfiguration)
     {
-        var transportServices = new SettingsHolder().GetOrCreateKeyedServiceCollection(services, transportConfiguration.Name);
+        var transportServices = new SettingsHolder().GetOrCreateKeyedServiceCollection(services, ServiceKey(transportConfiguration));
 
         transportConfiguration.TransportDefinition.ConfigureServices(transportServices);
 
@@ -18,7 +18,10 @@ static class TransportServices
     }
 
     public static IServiceProvider GetTransportServiceProvider(this IServiceProvider serviceProvider, BridgeTransport transportConfiguration) =>
-        serviceProvider.GetRequiredKeyedService<TransportServiceProvider>(new KeyedServiceKey(transportConfiguration.Name)).ServiceProvider;
+        serviceProvider.GetRequiredKeyedService<TransportServiceProvider>(new KeyedServiceKey(ServiceKey(transportConfiguration))).ServiceProvider;
+
+    // Prefixed so the key does not collide with the identifier of an NServiceBus endpoint in the same host.
+    public static string ServiceKey(BridgeTransport transportConfiguration) => $"MessagingBridge.{transportConfiguration.Name}";
 
     sealed class TransportServiceProvider(IServiceProvider serviceProvider)
     {
