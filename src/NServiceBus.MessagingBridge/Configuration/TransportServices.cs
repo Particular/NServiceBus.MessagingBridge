@@ -3,28 +3,23 @@ namespace NServiceBus;
 using System;
 using Configuration.AdvancedExtensibility;
 using Microsoft.Extensions.DependencyInjection;
-using Settings;
 
 static class TransportServices
 {
     public static void AddTransportServices(this IServiceCollection services, BridgeTransport transportConfiguration)
     {
-        var transportServices = new SettingsHolder().GetOrCreateKeyedServiceCollection(services, ServiceKey(transportConfiguration));
+        var serviceKey = ServiceKey(transportConfiguration);
+        var transportServices = services.CreateKeyedServiceCollection(serviceKey);
 
         transportConfiguration.TransportDefinition.ConfigureServices(transportServices);
 
-        // Factories registered through the keyed collection receive the keyed provider, which Core does not expose otherwise.
-        transportServices.AddSingleton(serviceProvider => new TransportServiceProvider(serviceProvider));
+        // The adapter does not own the root provider, which disposes the services resolved through it.
+        services.AddKeyedSingleton(serviceKey, (serviceProvider, _) => serviceProvider.GetKeyedServiceProvider(transportServices));
     }
 
     public static IServiceProvider GetTransportServiceProvider(this IServiceProvider serviceProvider, BridgeTransport transportConfiguration) =>
-        serviceProvider.GetRequiredKeyedService<TransportServiceProvider>(new KeyedServiceKey(ServiceKey(transportConfiguration))).ServiceProvider;
+        serviceProvider.GetRequiredKeyedService<IServiceProvider>(ServiceKey(transportConfiguration));
 
     // Prefixed so the key does not collide with the identifier of an NServiceBus endpoint in the same host.
     public static string ServiceKey(BridgeTransport transportConfiguration) => $"MessagingBridge.{transportConfiguration.Name}";
-
-    sealed class TransportServiceProvider(IServiceProvider serviceProvider)
-    {
-        public IServiceProvider ServiceProvider { get; } = serviceProvider;
-    }
 }
