@@ -1,0 +1,16 @@
+<Project>
+
+  <!--
+    Assembly scanning for custom checks cannot be made trimming-safe, so it is turned off for executables published
+    with trimming or AOT. Trim="true" lets ILLink remove the scanning code. Set
+    NServiceBusMessagingBridgeEnableCustomCheckScanning explicitly to override the default.
+  -->
+  <PropertyGroup Condition="('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe') And ('$(PublishTrimmed)' == 'true' Or '$(PublishAot)' == 'true')">
+    <NServiceBusMessagingBridgeEnableCustomCheckScanning Condition="'$(NServiceBusMessagingBridgeEnableCustomCheckScanning)' == ''">false</NServiceBusMessagingBridgeEnableCustomCheckScanning>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(NServiceBusMessagingBridgeEnableCustomCheckScanning)' != ''">
+    <RuntimeHostConfigurationOption Include="NServiceBus.MessagingBridge.EnableCustomCheckScanning" Value="$(NServiceBusMessagingBridgeEnableCustomCheckScanning)" Trim="true" />
+  </ItemGroup>
+
+</Project>

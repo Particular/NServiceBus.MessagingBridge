@@ -4,13 +4,16 @@ namespace NServiceBus.Raw
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
 
-    class RawCriticalError : CriticalError
+    partial class RawCriticalError : CriticalError
     {
-        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task> onCriticalErrorAction)
-            : base(onCriticalErrorAction) =>
+        public RawCriticalError(Func<ICriticalErrorContext, CancellationToken, Task>? onCriticalErrorAction, ILoggerFactory loggerFactory)
+            : base(onCriticalErrorAction)
+        {
             criticalErrorAction = onCriticalErrorAction;
+            logger = loggerFactory.CreateLogger("NServiceBus");
+        }
 
         public override void Raise(string errorMessage, Exception exception, CancellationToken cancellationToken = default)
         {
@@ -18,7 +21,7 @@ namespace NServiceBus.Raw
             ArgumentException.ThrowIfNullOrWhiteSpace(errorMessage);
             ArgumentNullException.ThrowIfNull(exception);
 
-            LogManager.GetLogger("NServiceBus").Fatal(errorMessage, exception);
+            LogCriticalError(logger, exception, errorMessage);
 
             lock (endpointCriticalLock)
             {
@@ -46,10 +49,12 @@ namespace NServiceBus.Raw
               {
                   var context = new CriticalErrorContext(async (_) =>
                   {
-                      var stoppable = await endpoint.StopReceiving(cancellationToken).ConfigureAwait(false);
+                      // RaiseForEndpoint runs only after SetEndpoint assigned the endpoint.
+                      var stoppable = await endpoint!.StopReceiving(cancellationToken).ConfigureAwait(false);
                       await stoppable.Stop(cancellationToken).ConfigureAwait(false);
                   }, errorMessage, exception);
-                  return criticalErrorAction(context, cancellationToken);
+                  // Only StartableRawEndpoint calls SetEndpoint, and RawEndpointConfiguration always provides its action.
+                  return criticalErrorAction!(context, cancellationToken);
               }, cancellationToken);
         }
 
@@ -66,16 +71,20 @@ namespace NServiceBus.Raw
             }
         }
 
-        IReceivingRawEndpoint endpoint;
+        IReceivingRawEndpoint? endpoint;
 
-        readonly Func<CriticalErrorContext, CancellationToken, Task> criticalErrorAction;
+        readonly Func<CriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
+        readonly ILogger logger;
+
+        [LoggerMessage(Level = LogLevel.Critical, Message = "{CriticalErrorMessage}")]
+        static partial void LogCriticalError(ILogger logger, Exception exception, string criticalErrorMessage);
         readonly List<LatentCritical> criticalErrors = [];
         readonly object endpointCriticalLock = new object();
 
         class LatentCritical
         {
-            public string Message { get; set; }
-            public Exception Exception { get; set; }
+            public required string Message { get; init; }
+            public required Exception Exception { get; init; }
         }
     }
 }

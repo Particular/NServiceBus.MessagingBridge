@@ -4,13 +4,15 @@ namespace NServiceBus.Raw
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Routing;
     using NServiceBus.Transport;
 
     class RawEndpointErrorHandlingPolicy
     {
-        public RawEndpointErrorHandlingPolicy(string localAddress, string errorQueue, IMessageDispatcher dispatcher, IErrorHandlingPolicy policy)
+        public RawEndpointErrorHandlingPolicy(string localAddress, string errorQueue, IMessageDispatcher dispatcher, IErrorHandlingPolicy policy, ILogger exceptionHeaderLogger)
         {
+            this.exceptionHeaderLogger = exceptionHeaderLogger;
             this.localAddress = localAddress;
             this.errorQueue = errorQueue;
             this.dispatcher = dispatcher;
@@ -28,7 +30,7 @@ namespace NServiceBus.Raw
             headers.Remove(Headers.ImmediateRetries);
 
             headers[BridgeHeaders.FailedQ] = localAddress;
-            ExceptionHeaderHelper.SetExceptionHeaders(headers, errorContext.Exception);
+            ExceptionHeaderHelper.SetExceptionHeaders(headers, errorContext.Exception, exceptionHeaderLogger);
 
             var transportOperations = new TransportOperations(new TransportOperation(outgoingMessage, new UnicastAddressTag(errorQueue)));
 
@@ -59,5 +61,6 @@ namespace NServiceBus.Raw
         readonly string errorQueue;
         readonly IMessageDispatcher dispatcher;
         readonly IErrorHandlingPolicy policy;
+        readonly ILogger exceptionHeaderLogger;
     }
 }

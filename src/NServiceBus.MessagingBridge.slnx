@@ -22,4 +22,5 @@
   <Project Path="AcceptanceTesting/AcceptanceTesting.csproj" />
   <Project Path="NServiceBus.MessagingBridge.Msmq/NServiceBus.MessagingBridge.Msmq.csproj" />
   <Project Path="NServiceBus.MessagingBridge/NServiceBus.MessagingBridge.csproj" />
+  <Project Path="TrimmedEndpoint/TrimmedEndpoint.csproj" />
 </Solution>

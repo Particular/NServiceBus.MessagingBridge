@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
 
     /// <summary>
     /// Configuration options for a specific endpoint in the bridge
@@ -34,7 +35,7 @@
         /// <summary>
         /// Registers the publisher of the event type `T`
         /// </summary>
-        public void RegisterPublisher<T>(string publisher)
+        public void RegisterPublisher<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] T>(string publisher)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(publisher);
 
@@ -44,7 +45,7 @@
         /// <summary>
         /// Registers the publisher of the given event type
         /// </summary>
-        public void RegisterPublisher(Type eventType, string publisher)
+        public void RegisterPublisher([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type eventType, string publisher)
         {
             ArgumentNullException.ThrowIfNull(eventType);
             ArgumentException.ThrowIfNullOrWhiteSpace(publisher);
@@ -58,13 +59,18 @@
                 fullyQualifiedAssemblyTypeName = fullyQualifiedAssemblyTypeName.Substring(0, fullyQualifiedAssemblyTypeName.Length - NeutralSuffix.Length);
             }
 
-            RegisterPublisher(fullyQualifiedAssemblyTypeName, publisher);
+            // Rejects the null name of a generic type parameter with an ArgumentNullException.
+            AddSubscription(fullyQualifiedAssemblyTypeName!, eventType, publisher);
         }
 
         /// <summary>
         /// Registers the publisher of the given event type using its assembly fully-qualified name i.e `MyNamespace.EventName, AssemblyName, Version=1.0.0.0` (the culture and public keys are ignored by NServiceBus)
         /// </summary>
-        public void RegisterPublisher(string eventTypeAssemblyQualifiedName, string publisher)
+        public void RegisterPublisher(string eventTypeAssemblyQualifiedName, string publisher) =>
+            AddSubscription(eventTypeAssemblyQualifiedName, null, publisher);
+
+        [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "The lookup only validates the name. Its result is ignored, so a type that trimming removed is still a valid registration.")]
+        void AddSubscription(string eventTypeAssemblyQualifiedName, Type? eventType, string publisher)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(eventTypeAssemblyQualifiedName);
             ArgumentException.ThrowIfNullOrWhiteSpace(publisher);
@@ -75,7 +81,7 @@
                 // be parsed it will throw. If it can be parsed it doesn't mean the type can be
                 // resolved thus the result is ignored.
                 _ = Type.GetType(eventTypeAssemblyQualifiedName, false);
-                Subscriptions.Add(new Subscription(eventTypeAssemblyQualifiedName, publisher));
+                Subscriptions.Add(new Subscription(eventTypeAssemblyQualifiedName, eventType, publisher));
             }
             catch
             {
@@ -85,19 +91,22 @@
 
         internal string Name { get; private set; }
 
-        internal string QueueAddress { get; private set; }
+        internal string? QueueAddress { get; private set; }
 
         internal IList<Subscription> Subscriptions { get; } = [];
 
         internal class Subscription
         {
-            public Subscription(string eventTypeAssemblyQualifiedName, string publisher)
+            public Subscription(string eventTypeAssemblyQualifiedName, Type? eventType, string publisher)
             {
                 EventTypeAssemblyQualifiedName = eventTypeAssemblyQualifiedName;
+                EventType = eventType;
                 Publisher = publisher;
             }
 
             public string EventTypeAssemblyQualifiedName { get; private set; }
+
+            public Type? EventType { get; private set; }
 
             public string Publisher { get; private set; }
         }

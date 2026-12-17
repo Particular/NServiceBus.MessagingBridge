@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NServiceBus;
 using NServiceBus.Transport;
 using NUnit.Framework;
@@ -35,10 +36,12 @@ public class EndpointRegistryTests
         target.HasEndpoint(endpoint);
         var source = new BridgeTransport(new DispatchCapturingTransport()) { Name = "Source" };
 
-        await using var serviceProvider = new ServiceCollection()
-            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>())
-            .BuildServiceProvider();
-        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, new FinalizedBridgeConfiguration([], false));
+        var services = new ServiceCollection()
+            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>());
+        services.AddTransportServices(source);
+        services.AddTransportServices(target);
+        await using var serviceProvider = services.BuildServiceProvider();
+        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, new FinalizedBridgeConfiguration([], false), NullLoggerFactory.Instance);
         var registry = new EndpointRegistry(endpointProxyFactory, new FakeLogger<StartableBridge>());
 
         await registry.Initialize([source, target], CancellationToken.None);

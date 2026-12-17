@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +13,7 @@ using NServiceBus.Unicast.Messages;
 using NServiceBus.Unicast.Queuing;
 using NServiceBus.Unicast.Transport;
 
-class SubscriptionManager
+partial class SubscriptionManager
 {
     public SubscriptionManager(
         ILogger<SubscriptionManager> logger,
@@ -34,17 +35,18 @@ class SubscriptionManager
             return;
         }
 
-        var eventTypes = new MessageMetadata[subscriptions.Count];
-        var index = 0;
-        foreach (var subscription in subscriptions)
-        {
-            var eventType = TypeGenerator.GetType(subscription.EventTypeAssemblyQualifiedName);
-
-            eventTypes[index++] = new MessageMetadata(eventType);
-        }
-
         if (endpointProxy.SubscriptionManager != null)
         {
+            var eventTypes = new MessageMetadata[subscriptions.Count];
+            var index = 0;
+            foreach (var subscription in subscriptions)
+            {
+                var eventType = GetEventType(endpoint, subscription);
+
+                // Core always lists the message type first in the hierarchies it builds.
+                eventTypes[index++] = new MessageMetadata(eventType, [eventType]);
+            }
+
             await endpointProxy.SubscriptionManager.SubscribeAll(eventTypes, new ContextBag(), cancellationToken)
                 .ConfigureAwait(false);
             return;
@@ -54,6 +56,24 @@ class SubscriptionManager
         {
             await SendSubscriptionMessage(endpointProxy, subscription, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "Loading the event type is best effort. A type that is missing or removed by trimming falls back to a name-only stand-in, and a loaded type may lack interfaces that trimming removed.")]
+    Type GetEventType(BridgeEndpoint endpoint, BridgeEndpoint.Subscription subscription)
+    {
+        if (subscription.EventType is { } eventType)
+        {
+            return eventType;
+        }
+
+        if (Type.GetType(subscription.EventTypeAssemblyQualifiedName, false) is { } loadedType)
+        {
+            return loadedType;
+        }
+
+        LogNameOnlySubscription(logger, subscription.EventTypeAssemblyQualifiedName, endpoint.Name);
+
+        return NameOnlyType.Create(subscription.EventTypeAssemblyQualifiedName);
     }
 
     async Task SendSubscriptionMessage(IRawEndpoint endpointProxy,
@@ -98,14 +118,19 @@ class SubscriptionManager
         }
         catch (QueueNotFoundException ex) when (retriesLeft > 0)
         {
-            logger.LogWarning("Failed to send subscription message, retrying", ex);
+            LogSubscriptionDispatchRetry(logger, ex);
 
             await Task.Delay(500, cancellationToken).ConfigureAwait(false);
             await DispatchWithRetries(endpointProxy, transportOperations, --retriesLeft, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    static readonly RuntimeTypeGenerator TypeGenerator = new RuntimeTypeGenerator();
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to send subscription message, retrying")]
+    static partial void LogSubscriptionDispatchRetry(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The bridge cannot load event type '{EventType}' that endpoint '{Endpoint}' subscribes to, so it subscribes by name only. Transport features that need the event type, such as topic or storage mappings configured by type, do not apply to this subscription. Register the publisher with the event type if the transport relies on them.")]
+    static partial void LogNameOnlySubscription(ILogger logger, string eventType, string endpoint);
+
     readonly ILogger<SubscriptionManager> logger;
     readonly IEndpointRegistry endpointRegistry;
 }

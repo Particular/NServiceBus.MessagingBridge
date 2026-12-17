@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 using NServiceBus;
 using NServiceBus.Raw;
 
-class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConfiguration bridgeConfiguration)
+class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConfiguration bridgeConfiguration, ILoggerFactory loggerFactory)
 {
     public Task<IStartableRawEndpoint> CreateProxy(
         BridgeEndpoint endpointToProxy,
@@ -38,7 +38,8 @@ class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConf
             return serviceProvider.GetRequiredService<IMessageShovel>()
                 .TransferMessage(transferContext, cancellationToken: ct);
         },
-        transportConfiguration.ErrorQueue);
+        transportConfiguration.ErrorQueue,
+        loggerFactory);
 
         if (transportConfiguration.AutoCreateQueues)
         {
@@ -50,6 +51,7 @@ class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConf
             transportEndpointConfiguration.CriticalErrorAction(bridgeConfiguration.CriticalErrorAction);
         }
 
+        transportEndpointConfiguration.UseServiceProvider(serviceProvider.GetTransportServiceProvider(transportConfiguration));
         transportEndpointConfiguration.LimitMessageProcessingConcurrencyTo(transportConfiguration.Concurrency);
         transportEndpointConfiguration.CustomErrorHandlingPolicy(new MessageShovelErrorHandlingPolicy(
             serviceProvider.GetRequiredService<ILogger<MessageShovelErrorHandlingPolicy>>()));
@@ -59,7 +61,8 @@ class EndpointProxyFactory(IServiceProvider serviceProvider, FinalizedBridgeConf
 
     public Task<IStartableRawEndpoint> CreateDispatcher(BridgeTransport transportConfiguration, CancellationToken cancellationToken = default)
     {
-        var endpointConfiguration = RawEndpointConfiguration.CreateSendOnly($"bridge-dispatcher-{transportConfiguration.Name}", transportConfiguration.TransportDefinition);
+        var endpointConfiguration = RawEndpointConfiguration.CreateSendOnly($"bridge-dispatcher-{transportConfiguration.Name}", transportConfiguration.TransportDefinition, loggerFactory);
+        endpointConfiguration.UseServiceProvider(serviceProvider.GetTransportServiceProvider(transportConfiguration));
 
         if (bridgeConfiguration.CriticalErrorAction != null)
         {

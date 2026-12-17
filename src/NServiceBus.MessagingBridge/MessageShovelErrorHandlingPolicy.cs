@@ -1,10 +1,11 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NServiceBus.Raw;
 using NServiceBus.Transport;
 
-class MessageShovelErrorHandlingPolicy : IErrorHandlingPolicy
+partial class MessageShovelErrorHandlingPolicy : IErrorHandlingPolicy
 {
     public MessageShovelErrorHandlingPolicy(ILogger<MessageShovelErrorHandlingPolicy> logger)
     {
@@ -18,14 +19,20 @@ class MessageShovelErrorHandlingPolicy : IErrorHandlingPolicy
     {
         if (handlingContext.Error.ImmediateProcessingFailures < 3)
         {
-            logger.LogWarning(handlingContext.Error.Exception, "Message shovel operation failed and will be retried");
+            LogShovelFailedWillRetry(logger, handlingContext.Error.Exception);
             return Task.FromResult(ErrorHandleResult.RetryRequired);
         }
 
-        logger.LogError(handlingContext.Error.Exception, "Message shovel operation failed, message will be moved to {ErrorQueue}", handlingContext.ErrorQueue);
+        LogShovelFailedMovingToErrorQueue(logger, handlingContext.Error.Exception, handlingContext.ErrorQueue);
 
         return handlingContext.MoveToErrorQueue(cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Message shovel operation failed and will be retried")]
+    static partial void LogShovelFailedWillRetry(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Message shovel operation failed, message will be moved to {ErrorQueue}")]
+    static partial void LogShovelFailedMovingToErrorQueue(ILogger logger, Exception exception, string errorQueue);
 
     readonly ILogger<MessageShovelErrorHandlingPolicy> logger;
 }

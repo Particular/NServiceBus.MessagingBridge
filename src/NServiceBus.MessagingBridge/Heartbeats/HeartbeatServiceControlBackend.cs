@@ -2,34 +2,42 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Performance.TimeToBeReceived;
 using Routing;
+using ServiceControl.Plugin.Heartbeat.Messages;
 using Transport;
 
-class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses receiveAddresses)
+class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses? receiveAddresses)
 {
-    public Task Send(object messageToSend, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
-        CancellationToken cancellationToken = default)
+    public Task Send(EndpointHeartbeat message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
+        Send(message, HeartbeatMessagesJsonContext.Default.EndpointHeartbeat, timeToBeReceived, dispatcher, cancellationToken);
+
+    public Task Send(RegisterEndpointStartup message, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher, CancellationToken cancellationToken = default) =>
+        Send(message, HeartbeatMessagesJsonContext.Default.RegisterEndpointStartup, timeToBeReceived, dispatcher, cancellationToken);
+
+    async Task Send<TMessage>(TMessage message, JsonTypeInfo<TMessage> typeInfo, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
+        CancellationToken cancellationToken)
     {
-        var type = messageToSend.GetType();
-        var body = Serialize(messageToSend, type);
-        return Send(body, type.FullName, timeToBeReceived, dispatcher, cancellationToken);
+        using var bufferWriter = new ArrayPoolBufferWriter<byte>();
+        var writer = new Utf8JsonWriter(bufferWriter);
+        await using var _ = writer.ConfigureAwait(false);
+        JsonSerializer.Serialize(writer, message, typeInfo);
+        // Heartbeat messages are non-generic types, which have a full name.
+        await Send(bufferWriter.WrittenMemory, typeof(TMessage).FullName!, timeToBeReceived, dispatcher, cancellationToken).ConfigureAwait(false);
     }
 
-    static byte[] Serialize(object messageToSend, Type type) => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(messageToSend, type));
-
-    Task Send(byte[] body, string messageType, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
+    Task Send(ReadOnlyMemory<byte> body, string messageType, TimeSpan timeToBeReceived, IMessageDispatcher dispatcher,
         CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>
         {
             [Headers.EnclosedMessageTypes] = messageType,
             [Headers.ContentType] = ContentTypes.Json,
-            [Headers.MessageIntent] = sendIntent
+            [Headers.MessageIntent] = SendIntent
         };
 
         if (receiveAddresses != null)
@@ -46,5 +54,5 @@ class HeartbeatServiceControlBackend(string destinationQueue, ReceiveAddresses r
         return dispatcher.Dispatch(new TransportOperations(operation), new TransportTransaction(), cancellationToken);
     }
 
-    readonly string sendIntent = MessageIntent.Send.ToString();
+    const string SendIntent = nameof(MessageIntent.Send);
 }

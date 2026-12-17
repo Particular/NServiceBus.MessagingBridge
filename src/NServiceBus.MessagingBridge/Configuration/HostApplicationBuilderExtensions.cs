@@ -1,7 +1,6 @@
 ﻿namespace NServiceBus;
 
 using System;
-using Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,13 +18,7 @@ public static class HostApplicationBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(bridgeConfiguration);
 
-        var deferredLoggerFactory = new DeferredLoggerFactory();
-#pragma warning disable CS0618 // Type or member is obsolete
-        LogManager.UseFactory(deferredLoggerFactory);
-#pragma warning restore CS0618 // Type or member is obsolete
-
         _ = builder.Services.AddSingleton(sp => bridgeConfiguration.FinalizeConfiguration(sp.GetRequiredService<ILogger<BridgeConfiguration>>()))
-            .AddSingleton(deferredLoggerFactory)
             .AddHostedService<BridgeHostedService>()
             .AddSingleton<IStartableBridge, StartableBridge>()
             .AddSingleton<EndpointProxyFactory>()
@@ -34,8 +27,10 @@ public static class HostApplicationBuilderExtensions
             .AddSingleton<IEndpointRegistry>(sp => sp.GetRequiredService<EndpointRegistry>())
             .AddSingleton<IMessageShovel, MessageShovel>()
             .AddHostedService<HeartbeatSenderBackgroundService>()
-            .AddHostedService<CustomChecksBackgroundService>()
-            .AddCustomChecks();
+            .AddHostedService<CustomChecksBackgroundService>();
+
+        bridgeConfiguration.ConfigureCustomChecks(builder.Services);
+        bridgeConfiguration.ConfigureTransportServices(builder.Services);
 
         return builder;
     }

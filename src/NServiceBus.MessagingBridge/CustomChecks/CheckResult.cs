@@ -15,7 +15,7 @@ public class CheckResult
     /// <summary>
     /// The reason for the failure.
     /// </summary>
-    public string FailureReason { get; set; }
+    public string? FailureReason { get; set; }
 
     /// <summary>
     /// Passes a check.

@@ -1,12 +1,38 @@
-﻿namespace NServiceBus;
+namespace NServiceBus;
 
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Hosting.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 
-static class CustomCheckRegistrar
+sealed class CustomCheckRegistrar
 {
-    internal static IServiceCollection AddCustomChecks(this IServiceCollection services)
+    public void Add<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCustomCheck>()
+        where TCustomCheck : class, ICustomCheck
+    {
+        if (registeredTypes.Add(typeof(TCustomCheck)))
+        {
+            registrations.Add(static services => services.AddTransient<ICustomCheck, TCustomCheck>());
+        }
+    }
+
+    public void Register(IServiceCollection services)
+    {
+        foreach (var registration in registrations)
+        {
+            registration(services);
+        }
+
+        if (AppContextSwitches.IsCustomCheckScanningEnabled)
+        {
+            RegisterScannedTypes(services);
+        }
+    }
+
+    [RequiresUnreferencedCode("Assembly scanning requires access to unreferenced code.")]
+    void RegisterScannedTypes(IServiceCollection services)
     {
         var customChecks = new AssemblyScanner()
             .GetScannableAssemblies()
@@ -18,9 +44,13 @@ static class CustomCheckRegistrar
 
         foreach (var customCheck in customChecks)
         {
-            services.AddTransient(typeof(ICustomCheck), customCheck);
+            if (!registeredTypes.Contains(customCheck))
+            {
+                services.AddTransient(typeof(ICustomCheck), customCheck);
+            }
         }
-
-        return services;
     }
+
+    readonly HashSet<Type> registeredTypes = [];
+    readonly List<Action<IServiceCollection>> registrations = [];
 }

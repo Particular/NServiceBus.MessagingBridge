@@ -8,10 +8,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hosting;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Raw;
 using Transport;
 
-class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBridgeConfiguration) : BackgroundService
+class HeartbeatSenderBackgroundService(
+    FinalizedBridgeConfiguration finalizedBridgeConfiguration,
+    IServiceProvider serviceProvider,
+    ILoggerFactory loggerFactory) : BackgroundService
 {
     public override async Task StopAsync(CancellationToken cancellationToken = default)
     {
@@ -38,13 +42,13 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
         }
     }
 
-    static async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
+    async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {
         var endpointName = $"MessagingBridge.{bridgeTransportConfiguration.Name}"; // MessageBridge.TransportName
 
-        var criticalError = new RawCriticalError(null);
+        var criticalError = new RawCriticalError(null, loggerFactory);
 
         var hostSettings = new HostSettings(
             endpointName,
@@ -52,7 +56,10 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
             new StartupDiagnosticEntries(),
             criticalError.Raise,
             false,
-            null);
+            null)
+        {
+            ServiceProvider = serviceProvider.GetTransportServiceProvider(bridgeTransportConfiguration)
+        };
 
         var transportInfrastructure =
             await bridgeTransportConfiguration.TransportDefinition.Initialize(
@@ -73,13 +80,14 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
         return new HostInformation(hostId, displayName);
     }
 
-    static async Task<HeartbeatSender> ConfigureHeartbeatSenderForTransport(
+    async Task<HeartbeatSender> ConfigureHeartbeatSenderForTransport(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {
         //receiveAddress is null because the heartbeat endpoint is send only
         var serviceControlBackEnd = new HeartbeatServiceControlBackend(
-            bridgeTransportConfiguration.Heartbeats.ServiceControlQueue,
+            // ExecuteAsync configures a sender only for a transport with a ServiceControl queue.
+            bridgeTransportConfiguration.Heartbeats.ServiceControlQueue!,
             receiveAddresses: null);
 
         var sendOnlyMessageDispatcher =
@@ -92,7 +100,8 @@ class HeartbeatSenderBackgroundService(FinalizedBridgeConfiguration finalizedBri
             serviceControlBackEnd,
             $"MessagingBridge.{bridgeTransportConfiguration.Name}",
             bridgeTransportConfiguration.Heartbeats.Frequency,
-            bridgeTransportConfiguration.Heartbeats.TimeToLive);
+            bridgeTransportConfiguration.Heartbeats.TimeToLive,
+            loggerFactory.CreateLogger<HeartbeatSender>());
 
         return heartBeatSender;
     }

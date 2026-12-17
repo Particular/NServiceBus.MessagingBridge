@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NServiceBus;
 using NServiceBus.Raw;
 using NServiceBus.Transport;
@@ -26,13 +27,14 @@ public class EndpointProxyFactoryTests
         }
 
         var bridgeConfiguration = new FinalizedBridgeConfiguration([], false, OnCriticalError);
-        await using var serviceProvider = new ServiceCollection()
-            .AddSingleton<IMessageShovel>(new TestMessageShovel())
-            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>())
-            .BuildServiceProvider();
-        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, bridgeConfiguration);
         var transport = new CriticalErrorCapturingTransport();
         var bridgeTransport = new BridgeTransport(transport);
+        var services = new ServiceCollection()
+            .AddSingleton<IMessageShovel>(new TestMessageShovel())
+            .AddSingleton<ILogger<MessageShovelErrorHandlingPolicy>>(new FakeLogger<MessageShovelErrorHandlingPolicy>());
+        services.AddTransportServices(bridgeTransport);
+        await using var serviceProvider = services.BuildServiceProvider();
+        var endpointProxyFactory = new EndpointProxyFactory(serviceProvider, bridgeConfiguration, NullLoggerFactory.Instance);
         var startableEndpoint = endpointKind == EndpointKind.Dispatcher
             ? await endpointProxyFactory.CreateDispatcher(bridgeTransport, CancellationToken.None)
             : await endpointProxyFactory.CreateProxy(new BridgeEndpoint("Sales"), bridgeTransport, CancellationToken.None);
