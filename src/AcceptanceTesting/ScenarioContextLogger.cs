@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 public class ScenarioContextLogger(string categoryName, ScenarioContext scenarioContext) : ILogger
 {
-    public IDisposable BeginScope<TState>(TState state) => throw new NotImplementedException();
+    public IDisposable BeginScope<TState>(TState state) => null;
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public void Log<TState>(
