@@ -29,9 +29,34 @@ public class One_way : BridgeAcceptanceTest
         Assert.That(context.MessageReceived, Is.True, $"The bridge did not transfer the message:\n{context.TransferFailure}");
     }
 
+    [Test]
+    public async Task Should_transfer_message_from_send_only_endpoint_not_registered_on_the_bridge()
+    {
+        var context = await Scenario.Define<Context>()
+            .WithBridge((bridgeConfiguration, transportBeingTested) =>
+            {
+                transportBeingTested.ErrorQueue = BridgeErrorQueue;
+                bridgeConfiguration.AddTransport(transportBeingTested);
+
+                bridgeConfiguration.AddTestTransportEndpoint<Receiver>();
+            })
+            .WithEndpoint<SendOnlySender>(b => b.When(session => session.Send(new MyMessage())))
+            .WithEndpoint<Receiver>()
+            .WithEndpoint<BridgeErrorSpy>()
+            .Done(c => c.MessageReceived || c.TransferFailure is not null)
+            .Run();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.MessageReceived, Is.True, $"The bridge did not transfer the message:\n{context.TransferFailure}");
+            Assert.That(context.ReceivedReplyToAddress, Is.Null);
+        });
+    }
+
     public class Context : BridgeScenarioContext
     {
         public bool MessageReceived { get; set; }
+        public string ReceivedReplyToAddress { get; set; }
         public string TransferFailure { get; set; }
     }
 
@@ -39,6 +64,16 @@ public class One_way : BridgeAcceptanceTest
     {
         public Sender() =>
             EndpointSetup<DefaultServer>(c => c.ConfigureRouting().RouteToEndpoint(typeof(MyMessage), typeof(Receiver)));
+    }
+
+    public class SendOnlySender : EndpointConfigurationBuilder
+    {
+        public SendOnlySender() =>
+            EndpointSetup<DefaultServer>(c =>
+            {
+                c.SendOnly();
+                c.ConfigureRouting().RouteToEndpoint(typeof(MyMessage), typeof(Receiver));
+            });
     }
 
     public class Receiver : EndpointConfigurationBuilder
@@ -49,6 +84,7 @@ public class One_way : BridgeAcceptanceTest
         {
             public Task Handle(MyMessage message, IMessageHandlerContext context)
             {
+                testContext.ReceivedReplyToAddress = context.ReplyToAddress;
                 testContext.MessageReceived = true;
                 return Task.CompletedTask;
             }
