@@ -29,7 +29,22 @@ public class BridgeTransport
     /// <summary>
     /// Overrides the default name of the transport. Used when multiple transports of the same type are used
     /// </summary>
-    public string Name { get; set; }
+    public string Name
+    {
+        get;
+        set
+        {
+            if (IsRegistered)
+            {
+                throw new InvalidOperationException($"The transport '{field}' cannot be renamed after it has been registered with UseNServiceBusBridge. Set the name before calling UseNServiceBusBridge.");
+            }
+
+            field = value;
+        }
+    }
+
+    // Set once the transport services are registered under a key derived from the name.
+    internal bool IsRegistered { get; set; }
 
     /// <summary>
     /// Specifies the name of a custom error queue

@@ -15,6 +15,8 @@ static class TransportServices
 
         // The adapter does not own the root provider, which disposes the services resolved through it.
         services.AddKeyedSingleton(serviceKey, (serviceProvider, _) => serviceProvider.GetKeyedServiceProvider(transportServices));
+
+        transportConfiguration.IsRegistered = true;
     }
 
     public static IServiceProvider GetTransportServiceProvider(this IServiceProvider serviceProvider, BridgeTransport transportConfiguration) =>

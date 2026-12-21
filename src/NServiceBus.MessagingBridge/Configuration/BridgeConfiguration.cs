@@ -21,6 +21,7 @@ namespace NServiceBus
         public void AddTransport(BridgeTransport transportConfiguration)
         {
             ArgumentNullException.ThrowIfNull(transportConfiguration);
+            ThrowIfRegistered("Transports");
 
             if (transportConfigurations.Any(t => t.Name == transportConfiguration.Name))
             {
@@ -35,11 +36,24 @@ namespace NServiceBus
         /// </summary>
         public void RunInReceiveOnlyTransactionMode() => runInReceiveOnlyTransactionMode = true;
 
-        internal void ConfigureTransportServices(IServiceCollection services)
+        // Transport services and custom checks must be in the service collection before the host builds it.
+        internal void Register(IServiceCollection services)
         {
+            isRegistered = true;
+
+            customChecks.Register(services);
+
             foreach (var transportConfiguration in transportConfigurations)
             {
                 services.AddTransportServices(transportConfiguration);
+            }
+        }
+
+        void ThrowIfRegistered(string what)
+        {
+            if (isRegistered)
+            {
+                throw new InvalidOperationException($"{what} cannot be added after the bridge configuration has been registered with UseNServiceBusBridge. Complete the bridge configuration before calling UseNServiceBusBridge.");
             }
         }
 
@@ -48,9 +62,11 @@ namespace NServiceBus
         /// </summary>
         /// <typeparam name="TCustomCheck">The custom check type to add.</typeparam>
         public void AddCustomCheck<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCustomCheck>()
-            where TCustomCheck : class, ICustomCheck => customChecks.Add<TCustomCheck>();
-
-        internal void ConfigureCustomChecks(IServiceCollection services) => customChecks.Register(services);
+            where TCustomCheck : class, ICustomCheck
+        {
+            ThrowIfRegistered("Custom checks");
+            customChecks.Add<TCustomCheck>();
+        }
 
         /// <summary>
         /// Defines the action that the bridge performs if a critical error occurs.
@@ -219,5 +235,6 @@ namespace NServiceBus
 
         readonly List<BridgeTransport> transportConfigurations = [];
         readonly CustomCheckRegistrar customChecks = new();
+        bool isRegistered;
     }
 }
