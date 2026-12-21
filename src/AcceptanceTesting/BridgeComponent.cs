@@ -42,7 +42,7 @@ public class BridgeComponent<TContext>(
             var bridgeConfiguration = new BridgeConfiguration();
             bridgeConfigurationAction(bridgeConfiguration, bridgeTransport);
 
-            builder.UseNServiceBusBridge(bridgeConfiguration);
+            builder.Services.AddNServiceBusBridge(bridgeConfiguration);
 
             // Registered as an instance so the host does not dispose it: the bridge points LogManager at this factory,
             // and endpoints that stop after the bridge still log through it.

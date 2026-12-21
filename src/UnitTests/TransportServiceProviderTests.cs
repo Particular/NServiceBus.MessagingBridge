@@ -38,7 +38,7 @@ public class TransportServiceProviderTests
             var builder = Host.CreateApplicationBuilder();
             var leftHostService = new HostService();
             builder.Services.AddKeyedSingleton("MessagingBridge.left", leftHostService);
-            builder.UseNServiceBusBridge(bridgeConfiguration);
+            builder.Services.AddNServiceBusBridge(bridgeConfiguration);
 
             using var host = builder.Build();
             await host.StartAsync();

@@ -1,9 +1,7 @@
 ﻿namespace NServiceBus;
 
 using System;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Extension methods to configure the bridge for the .NET generic host.
@@ -35,18 +33,7 @@ public static class HostBuilderExtensions
 
             bridgeConfigurationAction(hostBuilderContext, bridgeConfiguration);
 
-            serviceCollection.AddSingleton(sp => bridgeConfiguration.FinalizeConfiguration(sp.GetRequiredService<ILogger<BridgeConfiguration>>()))
-                .AddHostedService<BridgeHostedService>()
-                .AddSingleton<IStartableBridge, StartableBridge>()
-                .AddSingleton<EndpointProxyFactory>()
-                .AddSingleton<SubscriptionManager>()
-                .AddSingleton<EndpointRegistry>()
-                .AddSingleton<IEndpointRegistry>(sp => sp.GetRequiredService<EndpointRegistry>())
-                .AddSingleton<IMessageShovel, MessageShovel>()
-                .AddHostedService<HeartbeatSenderBackgroundService>()
-                .AddHostedService<CustomChecksBackgroundService>();
-
-            bridgeConfiguration.Register(serviceCollection);
+            serviceCollection.AddNServiceBusBridge(bridgeConfiguration);
         });
 
         return hostBuilder;

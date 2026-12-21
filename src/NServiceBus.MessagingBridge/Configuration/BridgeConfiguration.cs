@@ -53,7 +53,7 @@ namespace NServiceBus
         {
             if (isRegistered)
             {
-                throw new InvalidOperationException($"{what} cannot be added after the bridge configuration has been registered with UseNServiceBusBridge. Complete the bridge configuration before calling UseNServiceBusBridge.");
+                throw new InvalidOperationException($"{what} cannot be added after the bridge configuration has been registered with AddNServiceBusBridge. Complete the bridge configuration before calling AddNServiceBusBridge.");
             }
         }
 

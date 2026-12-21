@@ -36,7 +36,7 @@ public class BridgeTransport
         {
             if (IsRegistered)
             {
-                throw new InvalidOperationException($"The transport '{field}' cannot be renamed after it has been registered with UseNServiceBusBridge. Set the name before calling UseNServiceBusBridge.");
+                throw new InvalidOperationException($"The transport '{field}' cannot be renamed after it has been registered with AddNServiceBusBridge. Set the name before calling AddNServiceBusBridge.");
             }
 
             field = value;

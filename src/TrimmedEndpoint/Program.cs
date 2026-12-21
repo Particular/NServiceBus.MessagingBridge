@@ -40,7 +40,7 @@ bridgeConfiguration.AddTransport(rightTransport);
 bridgeConfiguration.AddCustomCheck<TrimmedScenarioCustomCheck>();
 
 var builder = Host.CreateApplicationBuilder(args);
-builder.UseNServiceBusBridge(bridgeConfiguration);
+builder.Services.AddNServiceBusBridge(bridgeConfiguration);
 using var bridgeHost = builder.Build();
 
 // The bridge creates the proxy queues and subscribes on behalf of the sender, so it has to start before the endpoints.
