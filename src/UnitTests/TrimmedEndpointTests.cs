@@ -6,35 +6,29 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 
 [TestFixture]
-public partial class TrimmedEndpointTests
+public class TrimmedEndpointTests
 {
     [Test]
     [CancelAfter(600_000)]
     public async Task Bridge_publishes_trimmed_and_forwards_messages(CancellationToken cancellationToken = default)
     {
-        var publishOutput = Path.Combine(Path.GetTempPath(), "nservicebus-bridge-trimmed-tests", Guid.NewGuid().ToString("N"));
+        var artifacts = Path.Combine(Path.GetTempPath(), "nservicebus-bridge-trimmed-tests", Guid.NewGuid().ToString("N"));
+        var publishOutput = Path.Combine(artifacts, "published");
         try
         {
             var publishResult = await RunProcess("dotnet",
-                ["publish", SampleProject, "-c", "Release", "-p:TreatWarningsAsErrors=false", "-p:TrimmerSingleWarn=false", "-o", publishOutput, "--nologo"],
+                ["publish", SampleProject, "-c", "Release", "--artifacts-path", artifacts, "-p:GeneratePackageOnBuild=false", "-p:TreatWarningsAsErrors=false", "-o", publishOutput, "--nologo"],
                 cancellationToken);
 
             Assert.That(publishResult.ExitCode, Is.Zero, $"Publish failed:{Environment.NewLine}{publishResult.Output}");
 
-            // The AddMessageType and AddHandler calls in the sample are intercepted by source generators. If they
-            // were not intercepted, the RequiresUnreferencedCode fallback would surface as IL2026 trim warnings at
-            // the sample's own call sites, as would bridge APIs that require unreferenced code.
-            var sampleTrimWarnings = FindWarnings(publishResult.Output, SampleDirectory);
-            Assert.That(sampleTrimWarnings, Is.Empty, "Trim warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires unreferenced code.");
-
-            var bridgeTrimWarnings = FindWarnings(publishResult.Output, BridgeDirectory);
-            Assert.That(bridgeTrimWarnings, Is.Empty, "Trim warnings were emitted for the bridge sources.");
+            Assert.That(publishResult.Output, Does.Contain("Optimizing assemblies for size"), "ILLink did not run.");
+            PublishWarnings.AssertNoWarnings(publishResult.Output);
 
             var runtimeConfig = await File.ReadAllTextAsync(Path.Combine(publishOutput, "TrimmedEndpoint.runtimeconfig.json"), cancellationToken);
             Assert.That(runtimeConfig, Does.Contain("\"NServiceBus.MessagingBridge.EnableCustomCheckScanning\": false"), "Custom check scanning must be disabled in trimmed applications.");
@@ -45,7 +39,7 @@ public partial class TrimmedEndpointTests
         }
         finally
         {
-            DeleteDirectory(publishOutput);
+            DeleteDirectory(artifacts);
         }
     }
 
@@ -60,23 +54,25 @@ public partial class TrimmedEndpointTests
             return;
         }
 
-        var publishOutput = Path.Combine(Path.GetTempPath(), "nservicebus-bridge-aot-tests", Guid.NewGuid().ToString("N"));
+        var artifacts = Path.Combine(Path.GetTempPath(), "nservicebus-bridge-aot-tests", Guid.NewGuid().ToString("N"));
+        var publishOutput = Path.Combine(artifacts, "published");
         try
         {
             var publishResult = await RunProcess("dotnet",
-                ["publish", SampleProject, "-c", "Release", "-p:RunAotValidation=true", "-p:TreatWarningsAsErrors=false", "-p:TrimmerSingleWarn=false", "-r", runtimeIdentifier, "-o", publishOutput, "--nologo"],
+                ["publish", SampleProject, "-c", "Release", "--artifacts-path", artifacts, "-p:GeneratePackageOnBuild=false", "-p:RunAotValidation=true", "-p:TreatWarningsAsErrors=false", "-r", runtimeIdentifier, "-o", publishOutput, "--nologo"],
                 cancellationToken);
 
             Assert.That(publishResult.ExitCode, Is.Zero, $"NativeAOT publish failed:{Environment.NewLine}{publishResult.Output}");
 
+            Assert.That(publishResult.Output, Does.Contain("Generating native code"), "Native compilation did not run.");
+            PublishWarnings.AssertNoBridgeWarnings(publishResult.Output);
+
             // The sample source must not rely on dynamic code: any IL2026/IL3050 at the sample's own call sites
             // or in the code generated into it would indicate an intercepted registration fell back to reflection,
             // keeps members annotated with RequiresUnreferencedCode, or that a bridge API used by the sample does.
-            var sampleAotWarnings = FindWarnings(publishResult.Output, SampleDirectory);
-            Assert.That(sampleAotWarnings, Is.Empty, "Trim or AOT warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires dynamic code.");
-
-            var bridgeAotWarnings = FindWarnings(publishResult.Output, BridgeDirectory);
-            Assert.That(bridgeAotWarnings, Is.Empty, "Trim or AOT warnings were emitted for the bridge sources.");
+            var sampleAotWarnings = PublishWarnings.FindConsumerWarnings(publishResult.Output, SampleDirectory, "IL2026", "IL3050");
+            var generatedAotWarnings = PublishWarnings.FindConsumerWarnings(publishResult.Output, Path.Combine(artifacts, "obj", "TrimmedEndpoint"), "IL2026", "IL3050");
+            Assert.That(sampleAotWarnings.Concat(generatedAotWarnings), Is.Empty, "IL2026/IL3050 warnings were emitted for the sample source, including generated code. Interception of AddMessageType/AddHandler may have failed, generated registrations keep members annotated with RequiresUnreferencedCode, or a bridge API used by the sample requires dynamic code.");
 
             var runResult = await RunProcess(SampleExecutable(publishOutput), [], cancellationToken);
 
@@ -84,7 +80,7 @@ public partial class TrimmedEndpointTests
         }
         finally
         {
-            DeleteDirectory(publishOutput);
+            DeleteDirectory(artifacts);
         }
     }
 
@@ -94,9 +90,8 @@ public partial class TrimmedEndpointTests
         "TrimmedEndpoint",
         "TrimmedEndpoint.csproj"));
 
-    const string SampleDirectory = "/src/TrimmedEndpoint/";
-
-    const string BridgeDirectory = "/src/NServiceBus.MessagingBridge/";
+    // CI builds map source paths below the repository root to /_/.
+    const string SampleDirectory = "/src/TrimmedEndpoint";
 
     static void AssertSampleSucceeded(ProcessResult runResult, string failureMessage)
     {
@@ -111,17 +106,6 @@ public partial class TrimmedEndpointTests
 
     static string SampleExecutable(string publishOutput) =>
         Path.Combine(publishOutput, OperatingSystem.IsWindows() ? "TrimmedEndpoint.exe" : "TrimmedEndpoint");
-
-    // Trim and AOT warnings carry the path of the file they are attributed to, for example Program.cs or a generated
-    // file under the project's obj folder. CI builds map source paths to /_/, so paths are matched by repository directory.
-    static string[] FindWarnings(string publishOutput, string directory) =>
-        [.. publishOutput.Split(Environment.NewLine)
-            .Where(line => TrimOrAotWarning().Match(line) is { Success: true } match &&
-                           match.Groups["path"].Value.Replace('\\', '/').Contains(directory, StringComparison.OrdinalIgnoreCase))
-            .Distinct()];
-
-    [GeneratedRegex(@"^\s*(?<path>.+?)\(\d+(,\d+)*\): .*\b(warning|error) IL[23]\d{3}:")]
-    private static partial Regex TrimOrAotWarning();
 
     static string? RuntimeIdentifierForCurrentPlatform()
     {
@@ -153,6 +137,12 @@ public partial class TrimmedEndpointTests
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+        // The warning checks parse the English diagnostic text.
+        startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en-US";
+        // Build servers started by the publish inherit the redirected pipes and would block reading them to the end.
+        startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+        startInfo.Environment["UseSharedCompilation"] = "false";
 
         using var process = Process.Start(startInfo)!;
 

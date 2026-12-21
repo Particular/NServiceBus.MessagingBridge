@@ -9,6 +9,7 @@
     <NoWarn>$(NoWarn);CS0618;CA2007;CA1050;CA2211</NoWarn>
     <!-- Project-local so the property does not flow to referenced projects. -->
     <PublishTrimmed>true</PublishTrimmed>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(RunAotValidation)' == 'true'">
@@ -22,6 +23,10 @@
 
   <ItemGroup>
     <PackageReference Include="NServiceBus" Version="10.3.0-alpha.8" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RunAotValidation)' != 'true'">
+    <TrimmerRootAssembly Include="NServiceBus.MessagingBridge" />
   </ItemGroup>
 
   <!-- A project reference does not import the package's build files. -->
