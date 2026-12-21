@@ -26,6 +26,7 @@ var leftTransport = new BridgeTransport(new LearningTransport { StorageDirectory
 var senderEndpoint = new BridgeEndpoint("Sender");
 // A bridge usually runs without the message assemblies, so the event is registered by its assembly-qualified name.
 senderEndpoint.RegisterPublisher("MyEvent, TrimmedEndpoint", "Receiver");
+senderEndpoint.RegisterPublisher<TypeRegisteredEvent>("Receiver");
 // The bridge cannot load this assembly, so it subscribes by name only, as it does when the message assembly is not deployed with it.
 senderEndpoint.RegisterPublisher("ExternalEvent, ExternalContracts, Version=1.0.0.0", "Receiver");
 leftTransport.HasEndpoint(senderEndpoint);
@@ -54,6 +55,7 @@ receiverConfiguration.UseTransport(new LearningTransport { StorageDirectory = ri
 receiverConfiguration.AddHandler<MyCommandHandler>();
 receiverConfiguration.AddMessageType<MyEvent>();
 receiverConfiguration.AddMessageType<ExternalEvent>();
+receiverConfiguration.AddMessageType<TypeRegisteredEvent>();
 receiverConfiguration.AddMessageType<MyReply>();
 var receiver = await Endpoint.Start(receiverConfiguration);
 
@@ -61,6 +63,7 @@ var senderConfiguration = CreateEndpointConfiguration("Sender");
 senderConfiguration.AddHandler<MyReplyHandler>();
 senderConfiguration.AddHandler<MyEventSubscriber>();
 senderConfiguration.AddHandler<ExternalEventSubscriber>();
+senderConfiguration.AddHandler<TypeRegisteredEventSubscriber>();
 senderConfiguration.AddMessageType<MyCommand>();
 var senderRouting = senderConfiguration.UseTransport(new LearningTransport { StorageDirectory = leftStorageDirectory });
 senderRouting.RouteToEndpoint(typeof(MyCommand), "Receiver");
@@ -75,6 +78,7 @@ await WaitFor(() => MyReplyHandler.Invoked);
 
 // Publish path: the bridge subscribed on behalf of the sender and forwards the event to the left transport.
 await WaitFor(() => MyEventSubscriber.Invoked);
+await WaitFor(() => TypeRegisteredEventSubscriber.Invoked);
 await WaitFor(() => ExternalEventSubscriber.Invoked);
 
 // Heartbeat and custom check paths: the bridge reports to the ServiceControl queue on the left transport.
@@ -91,17 +95,31 @@ if (!MyCommandHandler.Invoked)
     return 1;
 }
 
+Console.WriteLine("SEND-SUCCESS");
+
 if (!MyReplyHandler.Invoked)
 {
     Console.Error.WriteLine("The reply was not forwarded to the sender.");
     return 2;
 }
 
+Console.WriteLine("REPLY-SUCCESS");
+
 if (!MyEventSubscriber.Invoked)
 {
-    Console.Error.WriteLine("The event was not forwarded to the subscriber.");
+    Console.Error.WriteLine("The event that was registered by its assembly-qualified name was not forwarded to the subscriber.");
     return 3;
 }
+
+Console.WriteLine("PUBLISH-STRING-REGISTRATION-SUCCESS");
+
+if (!TypeRegisteredEventSubscriber.Invoked)
+{
+    Console.Error.WriteLine("The event that was registered with its type was not forwarded to the subscriber.");
+    return 7;
+}
+
+Console.WriteLine("PUBLISH-TYPE-REGISTRATION-SUCCESS");
 
 if (!ExternalEventSubscriber.Invoked)
 {
@@ -109,17 +127,23 @@ if (!ExternalEventSubscriber.Invoked)
     return 6;
 }
 
+Console.WriteLine("PUBLISH-NAME-ONLY-SUCCESS");
+
 if (!QueueContains(serviceControlQueueDirectory, "\"EndpointName\""))
 {
     Console.Error.WriteLine($"No serialized heartbeat message was found in '{serviceControlQueueDirectory}'.");
     return 4;
 }
 
+Console.WriteLine("HEARTBEAT-SUCCESS");
+
 if (!TrimmedScenarioCustomCheck.Invoked || !QueueContains(serviceControlQueueDirectory, $"\"{TrimmedScenarioCustomCheck.CheckId}\""))
 {
     Console.Error.WriteLine($"CustomCheckInvoked={TrimmedScenarioCustomCheck.Invoked}. No serialized custom check result was found in '{serviceControlQueueDirectory}'.");
     return 5;
 }
+
+Console.WriteLine("CUSTOM-CHECK-SUCCESS");
 
 Console.WriteLine("TRIM-VALIDATION-SUCCESS");
 return 0;
@@ -169,6 +193,7 @@ public sealed class MyCommandHandler : IHandleMessages<MyCommand>
         Invoked = true;
         await context.Reply<MyReply>(new MyReply(message.SomeValue));
         await context.Publish<MyEvent>(new MyEvent(message.SomeValue));
+        await context.Publish<TypeRegisteredEvent>(new TypeRegisteredEvent(message.SomeValue));
         await context.Publish<ExternalEvent>(new ExternalEvent(message.SomeValue));
     }
 }
@@ -191,6 +216,18 @@ public sealed class MyEventSubscriber : IHandleMessages<MyEvent>
     public static bool Invoked;
 
     public Task Handle(MyEvent message, IMessageHandlerContext context)
+    {
+        Invoked = true;
+        return Task.CompletedTask;
+    }
+}
+
+[Handler]
+public sealed class TypeRegisteredEventSubscriber : IHandleMessages<TypeRegisteredEvent>
+{
+    public static bool Invoked;
+
+    public Task Handle(TypeRegisteredEvent message, IMessageHandlerContext context)
     {
         Invoked = true;
         return Task.CompletedTask;
@@ -229,8 +266,11 @@ public sealed record MyEvent(string SomeValue) : IEvent;
 
 public sealed record ExternalEvent(string SomeValue) : IEvent;
 
+public sealed record TypeRegisteredEvent(string SomeValue) : IEvent;
+
 [JsonSerializable(typeof(MyCommand))]
 [JsonSerializable(typeof(MyReply))]
 [JsonSerializable(typeof(MyEvent))]
 [JsonSerializable(typeof(ExternalEvent))]
+[JsonSerializable(typeof(TypeRegisteredEvent))]
 public sealed partial class TrimmedEndpointJsonContext : JsonSerializerContext;

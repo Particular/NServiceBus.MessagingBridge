@@ -98,6 +98,13 @@ public class TrimmedEndpointTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(runResult.ExitCode, Is.Zero, $"{failureMessage}:{Environment.NewLine}{runResult.Output}");
+            Assert.That(runResult.Output, Does.Contain("SEND-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("REPLY-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("PUBLISH-STRING-REGISTRATION-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("PUBLISH-TYPE-REGISTRATION-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("PUBLISH-NAME-ONLY-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("HEARTBEAT-SUCCESS"));
+            Assert.That(runResult.Output, Does.Contain("CUSTOM-CHECK-SUCCESS"));
             Assert.That(runResult.Output, Does.Contain("TRIM-VALIDATION-SUCCESS"));
             // Proves the sample exercised the name-only subscription rather than resolving every registered event.
             Assert.That(runResult.Output, Does.Contain("'ExternalEvent, ExternalContracts, Version=1.0.0.0'").And.Contain("subscribes by name only"));
