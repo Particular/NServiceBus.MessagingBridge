@@ -84,6 +84,50 @@ public class LateBridgeConfigurationTests
         }
     }
 
+    [Test]
+    public void The_host_builder_extension_registers_the_bridge()
+    {
+        var transport = new BridgeTransport(new LearningTransport()) { Name = "left" };
+        IServiceCollection? services = null;
+
+        using var host = Host.CreateDefaultBuilder()
+            .UseNServiceBusBridge(configuration => configuration.AddTransport(transport))
+            .ConfigureServices(serviceCollection => services = serviceCollection)
+            .Build();
+
+        AssertBridgeRegistered(services, transport);
+    }
+
+    [Test]
+    public void The_host_builder_extension_with_context_registers_the_bridge()
+    {
+        var transport = new BridgeTransport(new LearningTransport()) { Name = "left" };
+        HostBuilderContext? receivedContext = null;
+        IServiceCollection? services = null;
+
+        using var host = Host.CreateDefaultBuilder()
+            .UseNServiceBusBridge((context, configuration) =>
+            {
+                receivedContext = context;
+                configuration.AddTransport(transport);
+            })
+            .ConfigureServices(serviceCollection => services = serviceCollection)
+            .Build();
+
+        Assert.That(receivedContext?.Configuration, Is.Not.Null);
+        AssertBridgeRegistered(services, transport);
+    }
+
+    static void AssertBridgeRegistered(IServiceCollection? services, BridgeTransport transport)
+    {
+        Assert.That(services, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(services!.Count(descriptor => descriptor.ServiceType == typeof(IStartableBridge)), Is.EqualTo(1));
+            Assert.That(transport.IsRegistered, Is.True);
+        }
+    }
+
     static (BridgeConfiguration Configuration, BridgeTransport Transport) RegisteredConfiguration()
     {
         var transport = new BridgeTransport(new LearningTransport()) { Name = "left" };
