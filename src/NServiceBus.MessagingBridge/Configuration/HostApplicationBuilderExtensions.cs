@@ -1,10 +1,8 @@
-﻿namespace NServiceBus;
+namespace NServiceBus;
 
 using System;
-using Logging;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using Particular.Obsoletes;
 
 /// <summary>
 /// Extension methods to configure the bridge for the .NET hosted applications builder.
@@ -14,28 +12,16 @@ public static class HostApplicationBuilderExtensions
     /// <summary>
     /// Configures the host to start the bridge.
     /// </summary>
+    [ObsoleteMetadata(
+        ReplacementTypeOrMember = "IServiceCollection.AddNServiceBusBridge(BridgeConfiguration)",
+        TreatAsErrorFromVersion = "6",
+        RemoveInVersion = "7")]
+    [Obsolete("Use 'IServiceCollection.AddNServiceBusBridge(BridgeConfiguration)' instead. Will be treated as an error from version 6.0.0. Will be removed in version 7.0.0.", false)]
     public static IHostApplicationBuilder UseNServiceBusBridge(this IHostApplicationBuilder builder, BridgeConfiguration bridgeConfiguration)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        ArgumentNullException.ThrowIfNull(bridgeConfiguration);
 
-        var deferredLoggerFactory = new DeferredLoggerFactory();
-#pragma warning disable CS0618 // Type or member is obsolete
-        LogManager.UseFactory(deferredLoggerFactory);
-#pragma warning restore CS0618 // Type or member is obsolete
-
-        _ = builder.Services.AddSingleton(sp => bridgeConfiguration.FinalizeConfiguration(sp.GetRequiredService<ILogger<BridgeConfiguration>>()))
-            .AddSingleton(deferredLoggerFactory)
-            .AddHostedService<BridgeHostedService>()
-            .AddSingleton<IStartableBridge, StartableBridge>()
-            .AddSingleton<EndpointProxyFactory>()
-            .AddSingleton<SubscriptionManager>()
-            .AddSingleton<EndpointRegistry>()
-            .AddSingleton<IEndpointRegistry>(sp => sp.GetRequiredService<EndpointRegistry>())
-            .AddSingleton<IMessageShovel, MessageShovel>()
-            .AddHostedService<HeartbeatSenderBackgroundService>()
-            .AddHostedService<CustomChecksBackgroundService>()
-            .AddCustomChecks();
+        builder.Services.AddNServiceBusBridge(bridgeConfiguration);
 
         return builder;
     }

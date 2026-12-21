@@ -10,7 +10,7 @@ namespace NServiceBus.Raw
     {
         public async Task<IStartableRawEndpoint> Initialize(CancellationToken cancellationToken = default)
         {
-            var criticalError = new RawCriticalError(rawEndpointConfiguration.OnCriticalError);
+            var criticalError = new RawCriticalError(rawEndpointConfiguration.OnCriticalError, rawEndpointConfiguration.LoggerFactory);
 
             var hostSettings = new HostSettings(
                 rawEndpointConfiguration.EndpointName,
@@ -18,7 +18,10 @@ namespace NServiceBus.Raw
                 new StartupDiagnosticEntries(),
                 criticalError.Raise,
                 rawEndpointConfiguration.SetupInfrastructure,
-                null); //null means "not hosted by core", transport SHOULD adjust accordingly to not assume things
+                null) //null means "not hosted by core", transport SHOULD adjust accordingly to not assume things
+            {
+                ServiceProvider = rawEndpointConfiguration.ServiceProvider
+            };
 
             var usePubSub = rawEndpointConfiguration.TransportDefinition.SupportsPublishSubscribe && !rawEndpointConfiguration.PublishAndSubscribeDisabled;
 

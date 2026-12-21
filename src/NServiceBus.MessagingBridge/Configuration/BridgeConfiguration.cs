@@ -2,10 +2,12 @@ namespace NServiceBus
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Logging;
 
     /// <summary>
@@ -19,6 +21,7 @@ namespace NServiceBus
         public void AddTransport(BridgeTransport transportConfiguration)
         {
             ArgumentNullException.ThrowIfNull(transportConfiguration);
+            ThrowIfRegistered("Transports");
 
             if (transportConfigurations.Any(t => t.Name == transportConfiguration.Name))
             {
@@ -32,6 +35,38 @@ namespace NServiceBus
         /// Runs the bridge in receive-only transaction mode regardless of whether the bridged transports support distributed transactions
         /// </summary>
         public void RunInReceiveOnlyTransactionMode() => runInReceiveOnlyTransactionMode = true;
+
+        // Transport services and custom checks must be in the service collection before the host builds it.
+        internal void Register(IServiceCollection services)
+        {
+            isRegistered = true;
+
+            customChecks.Register(services);
+
+            foreach (var transportConfiguration in transportConfigurations)
+            {
+                services.AddTransportServices(transportConfiguration);
+            }
+        }
+
+        void ThrowIfRegistered(string what)
+        {
+            if (isRegistered)
+            {
+                throw new InvalidOperationException($"{what} cannot be added after the bridge configuration has been registered with AddNServiceBusBridge. Complete the bridge configuration before calling AddNServiceBusBridge.");
+            }
+        }
+
+        /// <summary>
+        /// Registers a custom check. Trimmed and NativeAOT applications must register their custom checks with this method because they do not scan assemblies for custom checks.
+        /// </summary>
+        /// <typeparam name="TCustomCheck">The custom check type to add.</typeparam>
+        public void AddCustomCheck<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCustomCheck>()
+            where TCustomCheck : class, ICustomCheck
+        {
+            ThrowIfRegistered("Custom checks");
+            customChecks.Add<TCustomCheck>();
+        }
 
         /// <summary>
         /// Defines the action that the bridge performs if a critical error occurs.
@@ -137,7 +172,7 @@ namespace NServiceBus
 
                 if (allowMultiplePublishersSameEvent)
                 {
-                    logger.LogWarning("The following subscriptions with multiple registered publishers are ignored as best practices are not enforced:\r{events}", data);
+                    LogIgnoredMultiplePublishers(logger, data);
                 }
                 else
                 {
@@ -156,7 +191,7 @@ namespace NServiceBus
             {
                 transportTransactionMode = TransportTransactionMode.ReceiveOnly;
 
-                logger.LogInformation("Bridge transaction mode defaulted to TransportTransactionMode.ReceiveOnly");
+                LogTransactionModeDefaultedToReceiveOnly(logger);
             }
             else
             {
@@ -164,12 +199,12 @@ namespace NServiceBus
                 {
                     transportTransactionMode = TransportTransactionMode.ReceiveOnly;
 
-                    logger.LogInformation("Bridge transaction mode explicitly lowered to ReceiveOnly");
+                    LogTransactionModeLoweredToReceiveOnly(logger);
                 }
                 else
                 {
                     transportTransactionMode = TransportTransactionMode.TransactionScope;
-                    logger.LogInformation("Bridge transaction mode defaulted to TransportTransactionMode.TransactionScope since all transports supports it");
+                    LogTransactionModeDefaultedToTransactionScope(logger);
                 }
             }
 
@@ -181,11 +216,25 @@ namespace NServiceBus
             return new FinalizedBridgeConfiguration(transportConfigurations, translateReplyToAddressForFailedMessages, criticalErrorAction);
         }
 
+        [LoggerMessage(Level = LogLevel.Warning, Message = "The following subscriptions with multiple registered publishers are ignored as best practices are not enforced:\r{events}")]
+        static partial void LogIgnoredMultiplePublishers(ILogger logger, StringBuilder events);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode defaulted to TransportTransactionMode.ReceiveOnly")]
+        static partial void LogTransactionModeDefaultedToReceiveOnly(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode explicitly lowered to ReceiveOnly")]
+        static partial void LogTransactionModeLoweredToReceiveOnly(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Bridge transaction mode defaulted to TransportTransactionMode.TransactionScope since all transports supports it")]
+        static partial void LogTransactionModeDefaultedToTransactionScope(ILogger logger);
+
         bool runInReceiveOnlyTransactionMode;
         bool allowMultiplePublishersSameEvent;
         bool translateReplyToAddressForFailedMessages = true;
-        Func<ICriticalErrorContext, CancellationToken, Task> criticalErrorAction;
+        Func<ICriticalErrorContext, CancellationToken, Task>? criticalErrorAction;
 
         readonly List<BridgeTransport> transportConfigurations = [];
+        readonly CustomCheckRegistrar customChecks = new();
+        bool isRegistered;
     }
 }

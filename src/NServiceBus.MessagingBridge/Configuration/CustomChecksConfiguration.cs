@@ -4,9 +4,9 @@ using System;
 
 class CustomChecksConfiguration
 {
-    public string ServiceControlQueue { get; set; }
+    public string? ServiceControlQueue { get; set; }
 
     public TimeSpan? TimeToLive { get; set; }
 
-    public Type[] CustomCheckTypes { get; set; }
+    public Type[]? CustomCheckTypes { get; set; }
 }

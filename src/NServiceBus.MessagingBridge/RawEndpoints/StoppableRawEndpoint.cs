@@ -2,17 +2,20 @@ namespace NServiceBus.Raw
 {
     using System.Threading;
     using System.Threading.Tasks;
-    using Logging;
+    using Microsoft.Extensions.Logging;
     using Transport;
 
-    class StoppableRawEndpoint : IStoppableRawEndpoint
+    partial class StoppableRawEndpoint : IStoppableRawEndpoint
     {
-
-        public StoppableRawEndpoint(TransportInfrastructure transportInfrastructure) => this.transportInfrastructure = transportInfrastructure;
+        public StoppableRawEndpoint(TransportInfrastructure transportInfrastructure, ILogger<StoppableRawEndpoint> logger)
+        {
+            this.transportInfrastructure = transportInfrastructure;
+            this.logger = logger;
+        }
 
         public async Task Stop(CancellationToken cancellationToken = default)
         {
-            Log.Info("Initiating shutdown.");
+            LogInitiatingShutdown(logger);
 
             try
             {
@@ -24,12 +27,17 @@ namespace NServiceBus.Raw
             }
             finally
             {
-                Log.Info("Shutdown complete.");
+                LogShutdownComplete(logger);
             }
         }
 
         readonly TransportInfrastructure transportInfrastructure;
+        readonly ILogger<StoppableRawEndpoint> logger;
 
-        static readonly ILog Log = LogManager.GetLogger<StoppableRawEndpoint>();
+        [LoggerMessage(Level = LogLevel.Information, Message = "Initiating shutdown.")]
+        static partial void LogInitiatingShutdown(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Shutdown complete.")]
+        static partial void LogShutdownComplete(ILogger logger);
     }
 }

@@ -13,9 +13,9 @@ namespace NServiceBus.Raw
         string ToTransportAddress(QueueAddress logicalAddress);
 
         /// <summary>
-        /// Returns the transport address of the endpoint.
+        /// Returns the transport address of the endpoint, or null for a send-only endpoint.
         /// </summary>
-        string TransportAddress { get; }
+        string? TransportAddress { get; }
 
         /// <summary>
         /// Returns the logical name of the endpoint.
@@ -25,6 +25,6 @@ namespace NServiceBus.Raw
         /// <summary>
         /// Gets the subscription manager if the underlying transport supports native publish-subscribe.
         /// </summary>
-        ISubscriptionManager SubscriptionManager { get; }
+        ISubscriptionManager? SubscriptionManager { get; }
     }
 }

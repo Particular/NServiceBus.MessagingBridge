@@ -16,6 +16,7 @@ This repository bridges messaging between endpoints on different transports.
 ## Decisions and rationale
 
 - [Architecture and design decisions](decisions/)
+  - [Subscribe with name-only event types](decisions/2026-12-16-subscribe-with-name-only-event-types.md) — how the bridge subscribes to events whose types it cannot load, under trimming and NativeAOT, and which transport behavior that relies on
 
 ### Decisions recorded in pull requests
 

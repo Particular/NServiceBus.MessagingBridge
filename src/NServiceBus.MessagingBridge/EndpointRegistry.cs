@@ -8,7 +8,7 @@ using NServiceBus;
 using NServiceBus.Raw;
 using NServiceBus.Transport;
 
-class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<StartableBridge> logger) : IEndpointRegistry
+partial class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<StartableBridge> logger) : IEndpointRegistry
 {
     //NOTE: This method cannot have a return type of IAsyncEnumerable as all the endpoints need to be configured on the bridge before the bridge can start processing messages. 
     public async Task<IEnumerable<ProxyRegistration>> Initialize(IReadOnlyCollection<BridgeTransport> transportConfigurations, CancellationToken cancellationToken = default)
@@ -78,7 +78,7 @@ class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<Starta
             var startableEndpointProxy = await endpointProxyFactory.CreateProxy(targetEndpoint, proxyTransport, cancellationToken)
                 .ConfigureAwait(false);
 
-            logger.LogInformation("Proxy for endpoint {endpoint} created on {transport}", targetTransport.Name, proxyTransport.Name);
+            LogProxyCreated(logger, targetTransport.Name, proxyTransport.Name);
 
             proxyRegistrations.Add(new ProxyRegistration
             {
@@ -100,7 +100,7 @@ class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<Starta
         throw new Exception($"No target endpoint dispatcher could be found for endpoint: {sourceEndpointName}. Ensure names have correct casing as mappings are case-sensitive. Nearest configured match: {nearestMatch}");
     }
 
-    public IAddressMap AddressMap { get; private set; }
+    public IAddressMap AddressMap { get; private set; } = null!;
 
     public string GetEndpointAddress(string endpointName)
     {
@@ -118,9 +118,12 @@ class EndpointRegistry(EndpointProxyFactory endpointProxyFactory, ILogger<Starta
     readonly Dictionary<string, TargetEndpointDispatcher> targetEndpointDispatchers = [];
     readonly Dictionary<string, string> endpointAddressMappings = [];
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Proxy for endpoint {endpoint} created on {transport}")]
+    static partial void LogProxyCreated(ILogger logger, string endpoint, string transport);
+
     public class ProxyRegistration
     {
-        public BridgeEndpoint Endpoint;
-        public IStartableRawEndpoint RawEndpoint;
+        public BridgeEndpoint? Endpoint;
+        public required IStartableRawEndpoint RawEndpoint;
     }
 }

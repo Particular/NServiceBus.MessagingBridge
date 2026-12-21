@@ -1,8 +1,10 @@
 namespace NServiceBus.Raw
 {
     using System;
+    using System.Diagnostics.CodeAnalysis;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Transport;
 
     /// <summary>
@@ -15,8 +17,9 @@ namespace NServiceBus.Raw
         /// </summary>
         public static RawEndpointConfiguration CreateSendOnly(
             string endpointName,
-            TransportDefinition transportDefinition)
-            => new(endpointName, transportDefinition, null, null);
+            TransportDefinition transportDefinition,
+            ILoggerFactory loggerFactory)
+            => new(endpointName, transportDefinition, loggerFactory, null, null);
 
         /// <summary>
         /// Creates a regular raw endpoint config.
@@ -27,18 +30,21 @@ namespace NServiceBus.Raw
             Func<MessageContext,
                 IMessageDispatcher,
                 CancellationToken, Task> onMessage,
-            string poisonMessageQueue) => new(endpointName, transportDefinition, onMessage, poisonMessageQueue);
+            string poisonMessageQueue,
+            ILoggerFactory loggerFactory) => new(endpointName, transportDefinition, loggerFactory, onMessage, poisonMessageQueue);
 
         RawEndpointConfiguration(
             string endpointName,
             TransportDefinition transportDefinition,
-            Func<MessageContext, IMessageDispatcher, CancellationToken, Task> onMessage,
-            string poisonMessageQueue)
+            ILoggerFactory loggerFactory,
+            Func<MessageContext, IMessageDispatcher, CancellationToken, Task>? onMessage,
+            string? poisonMessageQueue)
         {
             ValidateEndpointName(endpointName);
 
             EndpointName = endpointName;
             TransportDefinition = transportDefinition;
+            LoggerFactory = loggerFactory;
             OnMessage = onMessage;
             PoisonMessageQueue = poisonMessageQueue;
             ErrorHandlingPolicy = new DefaultErrorHandlingPolicy(3);
@@ -61,7 +67,7 @@ namespace NServiceBus.Raw
         /// <summary>
         /// Instructs the endpoint to automatically create input queue, poison queue and optionally additional queues if they do not exist.
         /// </summary>
-        public void AutoCreateQueues(string[] additionalQueues = null)
+        public void AutoCreateQueues(string[]? additionalQueues = null)
         {
             SetupInfrastructure = true;
 
@@ -97,6 +103,16 @@ namespace NServiceBus.Raw
             PushRuntimeSettings = new PushRuntimeSettings(maxConcurrency);
         }
 
+        /// <summary>
+        /// Passes the service provider to the transport so it can resolve services it registered through <see cref="TransportDefinition.ConfigureServices"/>.
+        /// </summary>
+        public void UseServiceProvider(IServiceProvider serviceProvider)
+        {
+            ArgumentNullException.ThrowIfNull(serviceProvider);
+
+            ServiceProvider = serviceProvider;
+        }
+
         internal InitializableRawEndpoint Build() => new(this);
 
         static void ValidateEndpointName(string endpointName)
@@ -112,10 +128,11 @@ namespace NServiceBus.Raw
             }
         }
 
+        [MemberNotNullWhen(false, nameof(OnMessage))]
         internal bool SendOnly { get; private set; }
         internal IErrorHandlingPolicy ErrorHandlingPolicy { get; private set; }
-        internal Func<MessageContext, IMessageDispatcher, CancellationToken, Task> OnMessage { get; private set; }
-        internal string PoisonMessageQueue { get; private set; }
+        internal Func<MessageContext, IMessageDispatcher, CancellationToken, Task>? OnMessage { get; private set; }
+        internal string? PoisonMessageQueue { get; private set; }
         internal string EndpointName { get; private set; }
         internal TransportDefinition TransportDefinition { get; private set; }
         internal PushRuntimeSettings PushRuntimeSettings { get; private set; }
@@ -123,5 +140,7 @@ namespace NServiceBus.Raw
         internal string[] AdditionalQueues { get; private set; }
         internal bool PublishAndSubscribeDisabled { get; private set; }
         internal Func<ICriticalErrorContext, CancellationToken, Task> OnCriticalError { get; private set; }
+        internal IServiceProvider? ServiceProvider { get; private set; }
+        internal ILoggerFactory LoggerFactory { get; }
     }
 }

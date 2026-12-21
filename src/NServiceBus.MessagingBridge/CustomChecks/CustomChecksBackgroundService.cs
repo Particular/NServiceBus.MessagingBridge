@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hosting;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Raw;
 using ServiceControl.Plugin.CustomChecks.Messages;
 using Transport;
@@ -15,9 +16,13 @@ class CustomChecksBackgroundService : BackgroundService
 {
     public CustomChecksBackgroundService(
         FinalizedBridgeConfiguration bridgeConfiguration,
-        IEnumerable<ICustomCheck> customChecks)
+        IEnumerable<ICustomCheck> customChecks,
+        IServiceProvider serviceProvider,
+        ILoggerFactory loggerFactory)
     {
         this.bridgeConfiguration = bridgeConfiguration;
+        this.serviceProvider = serviceProvider;
+        this.loggerFactory = loggerFactory;
         this.customChecks = customChecks.ToList();
     }
 
@@ -42,7 +47,7 @@ class CustomChecksBackgroundService : BackgroundService
 
         var hostInfo = GetHostInformation();
 
-        var sendOnlyMessageDispatchers = new List<Func<ICustomCheck, CheckResult, CancellationToken, Task>>();
+        var resultReporters = new List<Func<ICustomCheck, CheckResult, CancellationToken, Task>>();
 
         foreach (var bridgeTransportConfiguration in bridgeConfiguration.TransportConfigurations)
         {
@@ -57,7 +62,7 @@ class CustomChecksBackgroundService : BackgroundService
                         bridgeTransportConfiguration.CustomChecks.ServiceControlQueue,
                         sendOnlyMessageDispatcher);
 
-                sendOnlyMessageDispatchers.Add(async (check, checkResult, cancellationToken) =>
+                resultReporters.Add(async (check, checkResult, cancellationToken) =>
                 {
                     var message = new ReportCustomCheckResult
                     {
@@ -89,7 +94,8 @@ class CustomChecksBackgroundService : BackgroundService
         {
             var timerBasedPeriodicCheck = new TimerBasedPeriodicCheck(
                 customCheck,
-                sendOnlyMessageDispatchers);
+                resultReporters,
+                loggerFactory.CreateLogger<TimerBasedPeriodicCheck>());
 
             timerBasedPeriodicCheck.Start();
 
@@ -105,13 +111,13 @@ class CustomChecksBackgroundService : BackgroundService
         return new HostInformation(hostId, displayName);
     }
 
-    static async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
+    async Task<IMessageDispatcher> CreateSendOnlyMessageDispatcher(
         BridgeTransport bridgeTransportConfiguration,
         CancellationToken cancellationToken)
     {
         var endpointName = $"MessagingBridge.{bridgeTransportConfiguration.Name}"; // MessageBridge.TransportName
 
-        var criticalError = new RawCriticalError(null);
+        var criticalError = new RawCriticalError(null, loggerFactory);
 
         var hostSettings = new HostSettings(
             endpointName,
@@ -119,7 +125,10 @@ class CustomChecksBackgroundService : BackgroundService
             new StartupDiagnosticEntries(),
             criticalError.Raise,
             false,
-            null);
+            null)
+        {
+            ServiceProvider = serviceProvider.GetTransportServiceProvider(bridgeTransportConfiguration)
+        };
 
         var transportInfrastructure =
             await bridgeTransportConfiguration.TransportDefinition.Initialize(
@@ -133,6 +142,8 @@ class CustomChecksBackgroundService : BackgroundService
     }
 
     FinalizedBridgeConfiguration bridgeConfiguration;
+    IServiceProvider serviceProvider;
+    ILoggerFactory loggerFactory;
     List<ICustomCheck> customChecks;
-    List<TimerBasedPeriodicCheck> timerPeriodicChecks;
+    List<TimerBasedPeriodicCheck> timerPeriodicChecks = null!;
 }

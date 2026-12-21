@@ -3,19 +3,21 @@ namespace NServiceBus.Raw
     using System;
     using System.Threading;
     using System.Threading.Tasks;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Transport;
 
-    class RawTransportReceiver
+    partial class RawTransportReceiver
     {
         public RawTransportReceiver(
             IMessageReceiver pushMessages,
             IMessageDispatcher dispatcher,
             Func<MessageContext, IMessageDispatcher, CancellationToken, Task> onMessage,
             PushRuntimeSettings pushRuntimeSettings,
-            RawEndpointErrorHandlingPolicy errorHandlingPolicy)
+            RawEndpointErrorHandlingPolicy errorHandlingPolicy,
+            ILogger<RawTransportReceiver> logger)
         {
             this.errorHandlingPolicy = errorHandlingPolicy;
+            this.logger = logger;
             this.pushRuntimeSettings = pushRuntimeSettings;
             Receiver = pushMessages;
             this.onMessage = (ctx, ct) => onMessage(ctx, dispatcher, ct);
@@ -34,7 +36,7 @@ namespace NServiceBus.Raw
 
             try
             {
-                Logger.DebugFormat("Receiver is starting, listening to queue {0}.", Receiver.ReceiveAddress);
+                LogReceiverStarting(logger, Receiver.ReceiveAddress);
 
                 await Receiver.StartReceive(cancellationToken).ConfigureAwait(false);
 
@@ -71,6 +73,9 @@ namespace NServiceBus.Raw
         readonly RawEndpointErrorHandlingPolicy errorHandlingPolicy;
         readonly PushRuntimeSettings pushRuntimeSettings;
         readonly Func<MessageContext, CancellationToken, Task> onMessage;
-        static readonly ILog Logger = LogManager.GetLogger<RawTransportReceiver>();
+        readonly ILogger<RawTransportReceiver> logger;
+
+        [LoggerMessage(Level = LogLevel.Debug, Message = "Receiver is starting, listening to queue {ReceiveAddress}.")]
+        static partial void LogReceiverStarting(ILogger logger, string receiveAddress);
     }
 }

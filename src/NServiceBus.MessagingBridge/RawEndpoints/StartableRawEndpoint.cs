@@ -4,6 +4,7 @@ namespace NServiceBus.Raw
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Transport;
 
     class StartableRawEndpoint : IStartableRawEndpoint
@@ -31,19 +32,16 @@ namespace NServiceBus.Raw
 
             startHasBeenCalled = true;
 
-            RawTransportReceiver receiver = null;
+            RawTransportReceiver? receiver = null;
 
             if (!rawEndpointConfiguration.SendOnly)
             {
                 receiver = BuildMainReceiver();
 
-                if (receiver != null)
-                {
-                    await receiver.Init(cancellationToken).ConfigureAwait(false);
-                }
+                await receiver.Init(cancellationToken).ConfigureAwait(false);
             }
 
-            var runningInstance = new RunningRawEndpointInstance(EndpointName, receiver, transportInfrastructure);
+            var runningInstance = new RunningRawEndpointInstance(EndpointName, receiver, transportInfrastructure, rawEndpointConfiguration.LoggerFactory);
 
             // set the started endpoint on CriticalError to pass the endpoint to the critical error action
             criticalError.SetEndpoint(runningInstance, cancellationToken);
@@ -69,9 +67,9 @@ namespace NServiceBus.Raw
             }
         }
 
-        public ISubscriptionManager SubscriptionManager { get; }
+        public ISubscriptionManager? SubscriptionManager { get; }
 
-        public string TransportAddress { get; }
+        public string? TransportAddress { get; }
         public string EndpointName => rawEndpointConfiguration.EndpointName;
 
         public Task Dispatch(TransportOperations outgoingMessages, TransportTransaction transaction, CancellationToken cancellationToken = default) => dispatcher.Dispatch(outgoingMessages, transaction, cancellationToken);
@@ -81,16 +79,19 @@ namespace NServiceBus.Raw
         RawTransportReceiver BuildMainReceiver()
         {
             var endpointName = rawEndpointConfiguration.EndpointName;
+            var loggerFactory = rawEndpointConfiguration.LoggerFactory;
 
             // the transport seam assumes the error queue address to be a native address so we need to translate
             var errorQueue = transportInfrastructure.ToTransportAddress(new QueueAddress(rawEndpointConfiguration.PoisonMessageQueue));
 
+            // Start builds the receiver only for an endpoint that is not send-only, which has a message pump and an OnMessage callback.
             var receiver = new RawTransportReceiver(
-                messagePump,
+                messagePump!,
                 dispatcher,
-                rawEndpointConfiguration.OnMessage,
+                rawEndpointConfiguration.OnMessage!,
                 rawEndpointConfiguration.PushRuntimeSettings,
-                new RawEndpointErrorHandlingPolicy(endpointName, errorQueue, dispatcher, rawEndpointConfiguration.ErrorHandlingPolicy));
+                new RawEndpointErrorHandlingPolicy(endpointName, errorQueue, dispatcher, rawEndpointConfiguration.ErrorHandlingPolicy, loggerFactory.CreateLogger(typeof(ExceptionHeaderHelper))),
+                loggerFactory.CreateLogger<RawTransportReceiver>());
             return receiver;
         }
 
@@ -98,7 +99,7 @@ namespace NServiceBus.Raw
         readonly RawEndpointConfiguration rawEndpointConfiguration;
         readonly TransportInfrastructure transportInfrastructure;
         readonly RawCriticalError criticalError;
-        readonly IMessageReceiver messagePump;
+        readonly IMessageReceiver? messagePump;
         readonly IMessageDispatcher dispatcher;
     }
 }

@@ -7,27 +7,31 @@ using System.Threading;
 using System.Threading.Tasks;
 using Performance.TimeToBeReceived;
 using Routing;
+using ServiceControl.Plugin.CustomChecks.Messages;
 using Transport;
 
 class CustomCheckServiceControlBackend(
     string destinationQueue,
     IMessageDispatcher messageDispatcher)
 {
-    public Task Send(object messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
+    public async Task Send(ReportCustomCheckResult messageToSend, TimeSpan? timeToLive = null, CancellationToken cancellationToken = default)
     {
-        var body = Serialize(messageToSend);
-        return Send(body, messageToSend.GetType().FullName, timeToLive, cancellationToken);
+        using var bufferWriter = new ArrayPoolBufferWriter<byte>();
+        var writer = new Utf8JsonWriter(bufferWriter);
+        await using var _ = writer.ConfigureAwait(false);
+        JsonSerializer.Serialize(writer, messageToSend, CustomCheckMessagesJsonContext.Default.ReportCustomCheckResult);
+        await Send(bufferWriter.WrittenMemory, MessageType, timeToLive, cancellationToken).ConfigureAwait(false);
     }
 
-    static byte[] Serialize(object messageToSend) => JsonSerializer.SerializeToUtf8Bytes(messageToSend);
+    static readonly string MessageType = typeof(ReportCustomCheckResult).FullName!;
 
-    Task Send(byte[] body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)
+    Task Send(ReadOnlyMemory<byte> body, string messageType, TimeSpan? timeToBeReceived, CancellationToken cancellationToken)
     {
         var headers = new Dictionary<string, string>
         {
             [Headers.EnclosedMessageTypes] = messageType,
             [Headers.ContentType] = ContentTypes.Json,
-            [Headers.MessageIntent] = "Send"
+            [Headers.MessageIntent] = nameof(MessageIntent.Send)
         };
 
         var outgoingMessage = new OutgoingMessage(Guid.NewGuid().ToString(), headers, body);
@@ -41,9 +45,7 @@ class CustomCheckServiceControlBackend(
 
         var operation =
             new TransportOperation(outgoingMessage, new UnicastAddressTag(destinationQueue), dispatchProperties);
-        return messageSender?.Dispatch(new TransportOperations(operation), new TransportTransaction(),
+        return messageDispatcher.Dispatch(new TransportOperations(operation), new TransportTransaction(),
             cancellationToken);
     }
-
-    readonly IMessageDispatcher messageSender = messageDispatcher;
 }

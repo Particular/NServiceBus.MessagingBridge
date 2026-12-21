@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Microsoft.Extensions.Logging.Abstractions;
 using NServiceBus.Raw;
 using NUnit.Framework;
 
@@ -29,7 +30,7 @@ public class ExceptionHeaderHelperFixture
         }
         catch (Exception outer)
         {
-            ExceptionHeaderHelper.SetExceptionHeaders(headers, outer);
+            ExceptionHeaderHelper.SetExceptionHeaders(headers, outer, NullLogger.Instance);
 
             Assert.That(headers["NServiceBus.MessagingBridge.ExceptionInfo.Message"].Length, Is.EqualTo(10000), "Message");
             Assert.That(headers["NServiceBus.MessagingBridge.ExceptionInfo.StackTrace"].Length, Is.EqualTo(16384), "Stacktrace");

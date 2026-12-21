@@ -2,19 +2,22 @@ namespace NServiceBus.Raw
 {
     using System.Threading;
     using System.Threading.Tasks;
-    using NServiceBus.Logging;
+    using Microsoft.Extensions.Logging;
     using NServiceBus.Settings;
     using NServiceBus.Transport;
 
-    class RunningRawEndpointInstance : IReceivingRawEndpoint
+    partial class RunningRawEndpointInstance : IReceivingRawEndpoint
     {
         public RunningRawEndpointInstance(
             string endpointName,
-            RawTransportReceiver receiver,
-            TransportInfrastructure transportInfrastructure)
+            RawTransportReceiver? receiver,
+            TransportInfrastructure transportInfrastructure,
+            ILoggerFactory loggerFactory)
         {
             this.receiver = receiver;
             this.transportInfrastructure = transportInfrastructure;
+            this.loggerFactory = loggerFactory;
+            logger = loggerFactory.CreateLogger<RunningRawEndpointInstance>();
             EndpointName = endpointName;
         }
 
@@ -26,16 +29,17 @@ namespace NServiceBus.Raw
         {
             if (receiver != null)
             {
-                Log.Info("Stopping receiver.");
+                LogStoppingReceiver(logger);
                 await receiver.Stop(cancellationToken).ConfigureAwait(false);
-                Log.Info("Receiver stopped.");
+                LogReceiverStopped(logger);
             }
-            return new StoppableRawEndpoint(transportInfrastructure);
+            return new StoppableRawEndpoint(transportInfrastructure, loggerFactory.CreateLogger<StoppableRawEndpoint>());
         }
 
-        public string TransportAddress => receiver.Receiver.ReceiveAddress;
+        // TransportAddress and SubscriptionManager throw for a send-only instance, which has no receiver.
+        public string TransportAddress => receiver!.Receiver.ReceiveAddress;
         public string EndpointName { get; }
-        public ISubscriptionManager SubscriptionManager => receiver.Receiver.Subscriptions;
+        public ISubscriptionManager? SubscriptionManager => receiver!.Receiver.Subscriptions;
 
         public IReadOnlySettings Settings => throw new System.NotImplementedException();
 
@@ -46,8 +50,14 @@ namespace NServiceBus.Raw
         }
 
         readonly TransportInfrastructure transportInfrastructure;
-        readonly RawTransportReceiver receiver;
+        readonly RawTransportReceiver? receiver;
+        readonly ILoggerFactory loggerFactory;
+        readonly ILogger logger;
 
-        static readonly ILog Log = LogManager.GetLogger<RunningRawEndpointInstance>();
+        [LoggerMessage(Level = LogLevel.Information, Message = "Stopping receiver.")]
+        static partial void LogStoppingReceiver(ILogger logger);
+
+        [LoggerMessage(Level = LogLevel.Information, Message = "Receiver stopped.")]
+        static partial void LogReceiverStopped(ILogger logger);
     }
 }
