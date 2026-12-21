@@ -2,14 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Hosting;
 
-var storageRoot = Path.Combine(Path.GetTempPath(), "nservicebus-bridge-learning-trimmed");
-if (Directory.Exists(storageRoot))
-{
-    Directory.Delete(storageRoot, recursive: true);
-}
+using var temporaryStorage = new TemporaryStorage();
 
-var leftStorageDirectory = Path.Combine(storageRoot, "left");
-var rightStorageDirectory = Path.Combine(storageRoot, "right");
+var leftStorageDirectory = Path.Combine(temporaryStorage.Path, "left");
+var rightStorageDirectory = Path.Combine(temporaryStorage.Path, "right");
 
 const string serviceControlQueue = "Particular.ServiceControl";
 var serviceControlQueueDirectory = Path.Combine(leftStorageDirectory, serviceControlQueue);
